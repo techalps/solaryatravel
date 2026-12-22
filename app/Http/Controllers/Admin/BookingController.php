@@ -1367,7 +1367,9 @@ class BookingController extends Controller
         // Rimborso parziale sull'importo deciso (riusa la stessa logica del cancel).
         $refundMsg = '';
         if ($refundAmount > 0) {
-            $refund = $this->paymentService->applyCancellationRefund($booking->fresh(), $refundAmount, $reason);
+            // isFullCancellation: false — qui si rimuovono singoli elementi, la
+            // prenotazione resta valida: nessuna penale sull'intero incasso.
+            $refund = $this->paymentService->applyCancellationRefund($booking->fresh(), $refundAmount, $reason, false);
             $refundMsg = ' Rimborso: € ' . number_format((float) ($refund['amount'] ?? 0), 2, ',', '.')
                 . (($refund['manual'] ?? false) ? ' (da effettuare manualmente)' : ' (su Stripe)') . '.';
         }
@@ -2003,7 +2005,8 @@ class BookingController extends Controller
                     ? min((float) ($validated['credit_amount'] ?? 0), abs($diff))
                     : abs($diff);
                 if ($credit > 0) {
-                    $refund = $this->paymentService->applyCancellationRefund($booking, $credit, 'Conguaglio cambio data');
+                    // Conguaglio, non annullamento: nessuna penale da registrare.
+                    $refund = $this->paymentService->applyCancellationRefund($booking, $credit, 'Conguaglio cambio data', false);
                     $msg .= ' Rimborso differenza € ' . number_format((float) ($refund['amount'] ?? 0), 2, ',', '.')
                         . (($refund['manual'] ?? false) ? ' (manuale)' : ' (su Stripe)') . '.';
                 }

@@ -163,19 +163,27 @@ class ReportCriteria
      */
     public static function cash($start, $end): array
     {
+        // Un pagamento rimborsato IN PARTE resta un incasso avvenuto in quella
+        // data: escluderlo faceva sparire dalla cassa l'intero importo, non
+        // solo la parte restituita. Il rimborso viene sottratto sotto, con la
+        // sua data.
+        $incassati = [PaymentStatus::SUCCEEDED, PaymentStatus::PARTIALLY_REFUNDED];
+
         $in = Payment::query()
-            ->where('status', PaymentStatus::SUCCEEDED)
+            ->whereIn('status', $incassati)
             ->whereBetween('paid_at', [$start, $end])
             ->selectRaw('COUNT(*) as c, COALESCE(SUM(amount), 0) as total')
             ->first();
 
+        // Rimborsi totali E parziali: prima i parziali non venivano mai
+        // sottratti, quindi la cassa risultava più alta del reale.
         $refunds = (float) Payment::query()
-            ->where('status', PaymentStatus::REFUNDED)
+            ->whereIn('status', [PaymentStatus::REFUNDED, PaymentStatus::PARTIALLY_REFUNDED])
             ->whereBetween('refunded_at', [$start, $end])
             ->sum(DB::raw('COALESCE(refunded_amount, amount)'));
 
         $byGateway = Payment::query()
-            ->where('status', PaymentStatus::SUCCEEDED)
+            ->whereIn('status', $incassati)
             ->whereBetween('paid_at', [$start, $end])
             ->selectRaw('gateway, SUM(amount) as total, COUNT(*) as count')
             ->groupBy('gateway')
@@ -225,7 +233,14 @@ class ReportCriteria
             ->whereIn('status', BookingStatus::revenueStatusValues())
             ->whereBetween('booking_date', [$start, $end])
             ->where('amount_paid', '>', 0)
-            ->whereDoesntHave('payments', fn ($q) => $q->where('status', PaymentStatus::SUCCEEDED))
+            // Anche PARTIALLY_REFUNDED conta come pagamento datato: dopo la
+            // rimozione di un partecipante il pagamento passa a quello stato, e
+            // segnalare la prenotazione come "senza incasso" era un falso
+            // positivo (caso reale SLY-2026-00329).
+            ->whereDoesntHave('payments', fn ($q) => $q->whereIn('status', [
+                PaymentStatus::SUCCEEDED,
+                PaymentStatus::PARTIALLY_REFUNDED,
+            ]))
             ->selectRaw('COUNT(*) as c, COALESCE(SUM(amount_paid), 0) as amount')
             ->first();
 

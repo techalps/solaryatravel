@@ -131,11 +131,19 @@
                 @endif
 
                 @if($unregistered['count'] > 0)
+                    {{-- Dicitura precisata: diceva "senza un pagamento registrato",
+                         ma il caso tipico è un pagamento che ESISTE e non viene
+                         contato perché rimborsato in parte. Cercare un pagamento
+                         mancante che c'è fa perdere tempo. --}}
                     <p class="rpt-note-warn">
                         <i class="bi bi-info-circle"></i>
-                        {{ $unregistered['count'] }} prenotazioni risultano incassate per
-                        €{{ number_format($unregistered['amount'], 0, ',', '.') }} senza un pagamento registrato:
-                        quell'importo <strong>non compare nella vista per data di incasso</strong>, perché privo di data.
+                        {{ $unregistered['count'] }}
+                        {{ $unregistered['count'] === 1 ? 'prenotazione risulta' : 'prenotazioni risultano' }}
+                        incassate per €{{ number_format($unregistered['amount'], 0, ',', '.') }}
+                        <strong>senza un pagamento completato</strong>: il pagamento manca del tutto
+                        oppure è stato rimborsato in parte. In entrambi i casi quell'importo
+                        <strong>non compare nella vista per data di incasso</strong>, perché privo di
+                        una data di incasso valida. Apri le prenotazioni e verifica i pagamenti.
                     </p>
                 @endif
             </section>
