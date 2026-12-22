@@ -417,20 +417,10 @@ class ReportConsistencyTest extends TestCase
      */
     public function test_il_periodo_precedente_e_il_mese_pieno_precedente(): void
     {
-        $reflection = new \ReflectionMethod(
-            \App\Http\Controllers\Admin\ReportController::class,
-            'getPreviousRange'
-        );
-        $reflection->setAccessible(true);
-
         $this->travelTo('2026-08-02 09:00:00');
 
-        [$start, $end] = $reflection->invoke(
-            app(\App\Http\Controllers\Admin\ReportController::class),
-            'month',
-            now()->startOfMonth(),
-            now()->endOfMonth()
-        );
+        $rp = \App\Support\ReportPeriod::fromRequest(\Illuminate\Http\Request::create('/', 'GET', ['period' => 'month']));
+        [$start, $end] = [$rp->compareStart, $rp->compareEnd];
 
         $this->assertSame('2026-07-01', $start->toDateString(), 'Deve partire dal 1° luglio.');
         $this->assertSame('2026-07-31', $end->toDateString(), 'Deve arrivare al 31 luglio, non al 2.');

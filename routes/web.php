@@ -257,6 +257,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'admin',
     Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
     // Export Excel completo: un file .xlsx con un foglio per ogni report.
     Route::get('/reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
+    // Stagioni dei report (default 1/11 → 31/10, modificabili).
+    Route::get('/reports/stagioni', [\App\Http\Controllers\Admin\SeasonController::class, 'index'])->name('reports.seasons');
+    Route::post('/reports/stagioni', [\App\Http\Controllers\Admin\SeasonController::class, 'store'])->name('reports.seasons.store');
+    Route::put('/reports/stagioni/{season}', [\App\Http\Controllers\Admin\SeasonController::class, 'update'])->name('reports.seasons.update');
 
     // Commissioni agenzie B2B (rendicontazione + liquidazione)
     Route::get('/commissioni', [\App\Http\Controllers\Admin\CommissionController::class, 'index'])->name('commissions.index');

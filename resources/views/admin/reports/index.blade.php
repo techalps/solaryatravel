@@ -39,7 +39,7 @@
                 <h1>Overview report</h1>
                 <p class="rpt-header-sub">
                     <i class="bi bi-calendar3"></i>
-                    {{ $periodTitles[$period] ?? 'Periodo' }}
+                    {{ $rp->title }}
                     · {{ $startDate->format('d/m/Y') }} → {{ $endDate->format('d/m/Y') }}
                 </p>
             </div>
@@ -60,7 +60,7 @@
                 @if($deltaRacc !== null)
                     <span class="rpt-kpi-delta {{ $deltaRacc >= 0 ? 'is-up' : 'is-down' }}">
                         <i class="bi {{ $deltaRacc >= 0 ? 'bi-arrow-up-short' : 'bi-arrow-down-short' }}"></i>
-                        {{ number_format(abs($deltaRacc), 1, ',', '.') }}% vs periodo precedente
+                        {{ number_format(abs($deltaRacc), 1, ',', '.') }}% vs {{ $rp->compareLabel ?? 'periodo precedente' }}
                     </span>
                 @endif
                 <dl class="rpt-basis-rows">
@@ -82,7 +82,7 @@
                 @if($deltaComp !== null)
                     <span class="rpt-kpi-delta {{ $deltaComp >= 0 ? 'is-up' : 'is-down' }}">
                         <i class="bi {{ $deltaComp >= 0 ? 'bi-arrow-up-short' : 'bi-arrow-down-short' }}"></i>
-                        {{ number_format(abs($deltaComp), 1, ',', '.') }}% vs periodo precedente
+                        {{ number_format(abs($deltaComp), 1, ',', '.') }}% vs {{ $rp->compareLabel ?? 'periodo precedente' }}
                     </span>
                 @endif
                 <dl class="rpt-basis-rows">
@@ -104,7 +104,7 @@
                 @if($deltaCassa !== null)
                     <span class="rpt-kpi-delta {{ $deltaCassa >= 0 ? 'is-up' : 'is-down' }}">
                         <i class="bi {{ $deltaCassa >= 0 ? 'bi-arrow-up-short' : 'bi-arrow-down-short' }}"></i>
-                        {{ number_format(abs($deltaCassa), 1, ',', '.') }}% vs periodo precedente
+                        {{ number_format(abs($deltaCassa), 1, ',', '.') }}% vs {{ $rp->compareLabel ?? 'periodo precedente' }}
                     </span>
                 @endif
                 <dl class="rpt-basis-rows">
@@ -114,6 +114,53 @@
                 </dl>
             </section>
         </div>
+
+        {{-- Confronto con il periodo di riferimento (stagione scelta, periodo
+             precedente o intervallo di pari durata). Stessi tre criteri. --}}
+        @if($rp->compareLabel)
+            @php
+                $pv = $previousViews;
+                $cmpRows = [
+                    ['Venduto (data prenotazione)', $racc['gross'], $pv['raccolta']['gross'], true],
+                    ['Prenotazioni vendute', $racc['bookings'], $pv['raccolta']['bookings'], false],
+                    ['Valore partenze (data escursione)', $comp['gross'], $pv['competenza']['gross'], true],
+                    ['Passeggeri delle partenze', $comp['seats'], $pv['competenza']['seats'], false],
+                    ['Incassato netto (cassa)', $cassa['net'], $pv['cassa']['net'], true],
+                ];
+            @endphp
+            <section class="rpt-section">
+                <div class="rpt-section-head">
+                    <h2 class="rpt-section-title"><i class="bi bi-arrow-left-right text-primary"></i>Confronto</h2>
+                    <span class="rpt-section-sub">{{ $rp->title }} contro {{ $rp->compareLabel }} ({{ $rp->compareStart->format('d/m/Y') }} → {{ $rp->compareEnd->format('d/m/Y') }})</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="rpt-table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th class="text-end">{{ $rp->season?->name ?? 'Periodo' }}</th>
+                                <th class="text-end">{{ $rp->compareSeason?->name ?? 'Confronto' }}</th>
+                                <th class="text-end">Differenza</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($cmpRows as [$label, $now, $prev, $money])
+                                @php $diff = $now - $prev; $pct = $prev > 0 ? $diff / $prev * 100 : null; @endphp
+                                <tr>
+                                    <td>{{ $label }}</td>
+                                    <td class="text-end fw-semibold">{{ $money ? '€'.number_format($now, 0, ',', '.') : number_format($now, 0, ',', '.') }}</td>
+                                    <td class="text-end">{{ $money ? '€'.number_format($prev, 0, ',', '.') : number_format($prev, 0, ',', '.') }}</td>
+                                    <td class="text-end {{ $diff > 0 ? 'text-success' : ($diff < 0 ? 'text-danger' : 'text-muted') }}">
+                                        {{ $diff > 0 ? '+' : ($diff < 0 ? '−' : '') }}{{ $money ? '€'.number_format(abs($diff), 0, ',', '.') : number_format(abs($diff), 0, ',', '.') }}
+                                        @if($pct !== null)<span class="small">({{ $pct >= 0 ? '+' : '−' }}{{ number_format(abs($pct), 1, ',', '.') }}%)</span>@endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
 
         {{-- Il "da incassare" scomposto: due situazioni molto diverse che
              sommate in un'unica voce si confondevano fra loro. --}}

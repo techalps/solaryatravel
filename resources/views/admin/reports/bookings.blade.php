@@ -16,7 +16,7 @@
                 <h1>Report prenotazioni</h1>
                 <p class="rpt-header-sub">
                     <i class="bi bi-calendar3"></i>
-                    {{ $startDate->format('d/m/Y') }} → {{ $endDate->format('d/m/Y') }}
+                    {{ $rp->title }} · {{ $startDate->format('d/m/Y') }} → {{ $endDate->format('d/m/Y') }}
                 </p>
             </div>
         </div>

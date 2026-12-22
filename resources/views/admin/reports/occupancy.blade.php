@@ -21,7 +21,7 @@
                 <h1>Report occupazione</h1>
                 <p class="rpt-header-sub">
                     <i class="bi bi-calendar3"></i>
-                    {{ $startDate->format('d/m/Y') }} → {{ $endDate->format('d/m/Y') }}
+                    {{ $rp->title }} · {{ $startDate->format('d/m/Y') }} → {{ $endDate->format('d/m/Y') }}
                 </p>
             </div>
         </div>

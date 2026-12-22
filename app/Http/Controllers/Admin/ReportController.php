@@ -11,6 +11,8 @@ use App\Models\Payment;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Support\ReportCriteria;
+use App\Support\ReportPeriod;
+use App\Models\Season;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Http\Response;
@@ -20,9 +22,10 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $period = $request->input('period', 'month');
-        $startDate = $this->getStartDate($period);
-        $endDate = $this->getEndDate($period);
+        $rp = ReportPeriod::fromRequest($request);
+        $period = $rp->key;
+        $startDate = $rp->start;
+        $endDate = $rp->end;
 
         // Le DUE viste affiancate: mai un numero senza il suo criterio.
         //   competenza (data escursione) = quanto valgono le partenze del periodo
@@ -40,8 +43,10 @@ class ReportController extends Controller
         // calendario (mese su mese, anno su anno): prima si sottraeva un numero
         // di giorni variabile, quindi a inizio mese si confrontavano 2 giorni
         // contro 1 e il delta % non voleva dire nulla.
-        [$prevStart, $prevEnd] = $this->getPreviousRange($period, $startDate, $endDate);
-        $previousViews = ReportCriteria::bothViews($prevStart, $prevEnd);
+        // Con le stagioni il confronto è con la stagione scelta (default la
+        // precedente); con l'intervallo personalizzato è quello di pari durata
+        // subito prima. Vedi ReportPeriod.
+        $previousViews = ReportCriteria::bothViews($rp->compareStart, $rp->compareEnd);
 
         $revenueStatuses = BookingStatus::revenueStatusValues();
 
@@ -89,7 +94,7 @@ class ReportController extends Controller
             ->toArray();
 
         return view('admin.reports.index', compact(
-            'period', 'startDate', 'endDate',
+            'rp', 'period', 'startDate', 'endDate',
             'views', 'previousViews', 'outstanding', 'pastDueBookings', 'unregistered',
             'totalBookings', 'confirmedBookings',
             'topTours', 'revenueByDay', 'bookingsByStatus', 'channels',
@@ -133,9 +138,10 @@ class ReportController extends Controller
 
     public function revenue(Request $request): View
     {
-        $period = $request->input('period', 'month');
-        $startDate = $this->getStartDate($period);
-        $endDate = $this->getEndDate($period);
+        $rp = ReportPeriod::fromRequest($request);
+        $period = $rp->key;
+        $startDate = $rp->start;
+        $endDate = $rp->end;
 
         // Ricavi = prenotazioni in stato incassato/confermato (qualsiasi canale,
         // incluse le retroattive/manuali), aggregati per data partenza.
@@ -180,13 +186,15 @@ class ReportController extends Controller
             $revenueByGateway = $revenueByGateway->sortByDesc('total')->values();
         }
 
-        $monthlyRevenue = Booking::whereIn('status', $revenueStatuses)
-            ->whereYear('booking_date', now()->year)
-            ->selectRaw('MONTH(booking_date) as month, SUM(total_amount) as total')
-            ->groupBy('month')
-            ->orderBy('month')
-            ->pluck('total', 'month')
-            ->toArray();
+        // Grafico mensile per STAGIONE (nov → ott), con la stagione di confronto
+        // sovrapposta mese per mese.
+        $chartSeason = $rp->chartSeason();
+        $compareSeason = $rp->compareSeason ?? $chartSeason->previous();
+        $seasonChart = [
+            'labels' => $this->seasonMonthLabels($chartSeason),
+            'current' => ['name' => $chartSeason->name, 'values' => $this->seasonMonthlyRevenue($chartSeason)],
+            'compare' => ['name' => $compareSeason->name, 'values' => $this->seasonMonthlyRevenue($compareSeason)],
+        ];
 
         $stats = [
             'total' => Booking::whereIn('status', $revenueStatuses)
@@ -213,16 +221,17 @@ class ReportController extends Controller
 
         return view('admin.reports.revenue', compact(
             'period', 'startDate', 'endDate',
-            'dailyRevenue', 'revenueByTour', 'revenueByGateway', 'monthlyRevenue', 'stats', 'channels',
+            'rp', 'dailyRevenue', 'revenueByTour', 'revenueByGateway', 'seasonChart', 'stats', 'channels',
             'views', 'outstanding', 'pastDueBookings', 'unregistered'
         ));
     }
 
     public function bookings(Request $request): View
     {
-        $period = $request->input('period', 'month');
-        $startDate = $this->getStartDate($period);
-        $endDate = $this->getEndDate($period);
+        $rp = ReportPeriod::fromRequest($request);
+        $period = $rp->key;
+        $startDate = $rp->start;
+        $endDate = $rp->end;
 
         $dailyBookings = Booking::whereBetween('created_at', [$startDate, $endDate])
             ->selectRaw('DATE(created_at) as date, COUNT(*) as total, SUM(seats) as passengers')
@@ -264,16 +273,17 @@ class ReportController extends Controller
         ];
 
         return view('admin.reports.bookings', compact(
-            'period', 'startDate', 'endDate',
+            'rp', 'period', 'startDate', 'endDate',
             'dailyBookings', 'bookingsByTour', 'bookingsByStatus', 'bookingsByTimeSlot', 'stats'
         ));
     }
 
     public function occupancy(Request $request): View
     {
-        $period = $request->input('period', 'month');
-        $startDate = $this->getStartDate($period);
-        $endDate = $this->getEndDate($period);
+        $rp = ReportPeriod::fromRequest($request);
+        $period = $rp->key;
+        $startDate = $rp->start;
+        $endDate = $rp->end;
 
         $tours = Tour::where('is_active', true)->get();
 
@@ -333,7 +343,7 @@ class ReportController extends Controller
         ];
 
         return view('admin.reports.occupancy', compact(
-            'period', 'startDate', 'endDate',
+            'rp', 'period', 'startDate', 'endDate',
             'occupancyData', 'dailyOccupancy', 'timeSlotPopularity', 'dayOfWeekStats', 'stats'
         ));
     }
@@ -344,14 +354,12 @@ class ReportController extends Controller
      */
     public function exportExcel(Request $request, \App\Services\ReportExportService $exporter): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $period = $request->input('period', 'month');
-        $startDate = $this->getStartDate($period);
-        $endDate = $this->getEndDate($period);
+        $rp = ReportPeriod::fromRequest($request);
+        $period = $rp->key;
+        $startDate = $rp->start;
+        $endDate = $rp->end;
 
-        $periodLabel = [
-            'today' => 'Oggi', 'week' => 'Settimana', 'month' => 'Mese',
-            'quarter' => 'Trimestre', 'year' => 'Anno', 'all' => 'Tutto lo storico',
-        ][$period] ?? 'Periodo';
+        $periodLabel = $rp->title;
 
         $book = $exporter->build($startDate, $endDate, $periodLabel);
         $filename = $exporter->filename($periodLabel);
@@ -366,9 +374,10 @@ class ReportController extends Controller
     public function export(Request $request): Response
     {
         $type = $request->input('type', 'bookings');
-        $period = $request->input('period', 'month');
-        $startDate = $this->getStartDate($period);
-        $endDate = $this->getEndDate($period);
+        $rp = ReportPeriod::fromRequest($request);
+        $period = $rp->key;
+        $startDate = $rp->start;
+        $endDate = $rp->end;
 
         $data = match($type) {
             'bookings' => $this->getBookingsExportData($startDate, $endDate),
@@ -380,61 +389,45 @@ class ReportController extends Controller
         return $this->exportToCsv($data, $type);
     }
 
-    private function getStartDate(string $period): Carbon
+    /**
+     * Etichette dei mesi della stagione (es. "Nov 26" … "Ott 27").
+     *
+     * @return list<string>
+     */
+    private function seasonMonthLabels(Season $season): array
     {
-        return match($period) {
-            'today' => now()->startOfDay(),
-            'week' => now()->startOfWeek(),
-            'month' => now()->startOfMonth(),
-            'quarter' => now()->startOfQuarter(),
-            'year' => now()->startOfYear(),
-            'all' => Carbon::createFromDate(2020, 1, 1),
-            default => now()->startOfMonth(),
-        };
+        $labels = [];
+        $m = $season->start_date->copy()->startOfMonth();
+        while ($m->lte($season->end_date)) {
+            $labels[] = ucfirst($m->locale('it')->isoFormat('MMM YY'));
+            $m->addMonth();
+        }
+
+        return $labels;
     }
 
     /**
-     * Fine del periodo = fine del CALENDARIO, non "adesso".
+     * Ricavi (competenza, stati di ricavo) mese per mese della stagione, in
+     * ordine dal primo mese della stagione.
      *
-     * Prima i report troncavano a now() mentre la dashboard arrivava a fine
-     * mese: i due riquadri "mese" non coincidevano mai durante il mese, ed
-     * essendo la competenza per data di partenza si perdevano le uscite già
-     * vendute nei giorni restanti. Ora la finestra è la stessa ovunque.
+     * @return list<float>
      */
-    private function getEndDate(string $period): Carbon
+    private function seasonMonthlyRevenue(Season $season): array
     {
-        return match($period) {
-            'today' => now()->endOfDay(),
-            'week' => now()->endOfWeek(),
-            'month' => now()->endOfMonth(),
-            'quarter' => now()->endOfQuarter(),
-            'year' => now()->endOfYear(),
-            'all' => now()->endOfYear(),
-            default => now()->endOfMonth(),
-        };
-    }
+        $byMonth = Booking::whereIn('status', BookingStatus::revenueStatusValues())
+            ->whereBetween('booking_date', [$season->startAt(), $season->endAt()])
+            ->selectRaw("DATE_FORMAT(booking_date, '%Y-%m') as ym, SUM(total_amount) as total")
+            ->groupBy('ym')
+            ->pluck('total', 'ym');
 
-    /**
-     * Periodo precedente allineato al calendario: mese su mese, anno su anno.
-     *
-     * Il calcolo precedente sottraeva a $startDate il numero di giorni fra
-     * inizio e fine periodo, ottenendo intervalli di durata diversa (a inizio
-     * mese: 2 giorni contro 1). Per 'all' non esiste un precedente.
-     *
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function getPreviousRange(string $period, Carbon $startDate, Carbon $endDate): array
-    {
-        return match($period) {
-            'today' => [now()->subDay()->startOfDay(), now()->subDay()->endOfDay()],
-            'week' => [now()->subWeek()->startOfWeek(), now()->subWeek()->endOfWeek()],
-            'month' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
-            'quarter' => [now()->subQuarter()->startOfQuarter(), now()->subQuarter()->endOfQuarter()],
-            'year' => [now()->subYear()->startOfYear(), now()->subYear()->endOfYear()],
-            // Nessun periodo precedente sensato: finestra vuota (delta assente).
-            'all' => [Carbon::createFromDate(2019, 12, 31), Carbon::createFromDate(2019, 12, 31)],
-            default => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
-        };
+        $values = [];
+        $m = $season->start_date->copy()->startOfMonth();
+        while ($m->lte($season->end_date)) {
+            $values[] = round((float) ($byMonth[$m->format('Y-m')] ?? 0), 2);
+            $m->addMonth();
+        }
+
+        return $values;
     }
 
     /**

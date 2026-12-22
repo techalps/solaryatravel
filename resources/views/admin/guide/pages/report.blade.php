@@ -2,9 +2,32 @@
 <p>
     In <strong>Report &amp; Statistiche</strong> ci sono quattro schede (menu a sinistra):
     <strong>Overview</strong>, <strong>Ricavi</strong>, <strong>Prenotazioni</strong> e <strong>Occupazione</strong>.
-    In alto a sinistra scegli il <strong>periodo</strong> (Oggi, Settimana, Mese, Trimestre, Anno, Tutto):
-    cambia tutti i numeri della pagina. Ogni scheda ha il pulsante <strong>Esporta CSV</strong>.
+    In alto a sinistra scegli il <strong>periodo</strong> (Stagione, Oggi, Settimana, Mese, Trimestre, Anno, Tutto)
+    oppure un <strong>intervallo personalizzato</strong> (dal… al…): cambia tutti i numeri della pagina e resta
+    selezionato passando da una scheda all'altra. Ogni scheda ha il pulsante <strong>Esporta CSV</strong>.
 </p>
+
+<h2>Stagioni e confronto</h2>
+<ul>
+    <li>
+        Una stagione va di default dal <strong>1° novembre al 31 ottobre</strong> dell'anno dopo
+        (es. «Stagione 2026/27»). Le stagioni passate restano nell'archivio: le scegli dal menu
+        <strong>Stagione</strong> a sinistra.
+    </li>
+    <li>
+        Con una stagione scelta compare <strong>Confronta con</strong>: di default la stagione precedente,
+        ma puoi scegliere qualsiasi altra stagione. L'Overview mostra la tabella <strong>Confronto</strong>
+        (venduto, prenotazioni, valore partenze, passeggeri, incassato) con la differenza in euro e in %.
+    </li>
+    <li>
+        Con gli altri periodi il confronto è col periodo precedente (mese su mese, anno su anno); con
+        l'intervallo personalizzato è con l'intervallo di pari durata subito prima.
+    </li>
+    <li>
+        Per cambiare nome o date di una stagione usa <strong>Modifica date stagioni</strong> (sotto il menu
+        Stagione). Le stagioni non possono sovrapporsi: per allungarne una accorcia prima quella accanto.
+    </li>
+</ul>
 
 <div class="guide-tip">
     <strong>Due date diverse, non confonderle.</strong> I numeri di <em>ricavo</em> e <em>occupazione</em> sono
@@ -103,7 +126,7 @@
     <li><strong>Rimborsi</strong> — soldi <strong>realmente rimborsati</strong>, alla data del rimborso. Nella colonna «Incassato» sono già scalati dal netto.</li>
 </ul>
 <ul>
-    <li><strong>Ricavi mensili</strong> — barre con i ricavi mese per mese dell'anno in corso (indipendente dal periodo scelto).</li>
+    <li><strong>Ricavi mese per mese</strong> — barre da novembre a ottobre della stagione scelta (o di quella che contiene il periodo), affiancate alla stagione di confronto. Valore delle partenze, per data escursione.</li>
     <li><strong>Ricavi per tour</strong> — quanto ha incassato ogni tour nel periodo.</li>
     <li><strong>Per gateway</strong> — ripartizione per <em>canale di incasso reale</em> (Stripe, bonifico, ecc.), basata sui pagamenti effettivi. Le prenotazioni registrate a mano senza un pagamento tracciato finiscono nella voce <strong>«manuale»</strong>. Attenzione: questa sezione segue la data del pagamento, quindi i totali possono non coincidere al centesimo con "Totale ricavi" (che segue la data escursione).</li>
     <li><strong>Dettaglio giornaliero</strong> — tabella giorno per giorno: numero prenotazioni, totale e media.</li>

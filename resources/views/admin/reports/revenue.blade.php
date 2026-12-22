@@ -16,7 +16,7 @@
                 <h1>Report ricavi</h1>
                 <p class="rpt-header-sub">
                     <i class="bi bi-calendar3"></i>
-                    {{ $startDate->format('d/m/Y') }} → {{ $endDate->format('d/m/Y') }}
+                    {{ $rp->title }} · {{ $startDate->format('d/m/Y') }} → {{ $endDate->format('d/m/Y') }}
                 </p>
             </div>
         </div>
@@ -206,7 +206,8 @@
 
         <section class="rpt-section">
             <div class="rpt-section-head">
-                <h2 class="rpt-section-title"><i class="bi bi-bar-chart"></i>Ricavi mensili {{ now()->year }}</h2>
+                <h2 class="rpt-section-title"><i class="bi bi-bar-chart"></i>Ricavi mese per mese · {{ $seasonChart['current']['name'] }}</h2>
+                <span class="rpt-section-sub">Valore delle partenze (data escursione), confrontato con {{ $seasonChart['compare']['name'] }}</span>
             </div>
             <div style="height:340px"><canvas id="monthlyChart"></canvas></div>
         </section>
@@ -317,19 +318,25 @@
     Chart.defaults.font.family = "'Google Sans', 'Inter', system-ui, sans-serif";
     Chart.defaults.color = '#64748b';
 
-    const monthlyData = @json($monthlyRevenue);
-    const months = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
-    const monthlyValues = months.map((_, i) => monthlyData[i + 1] || 0);
+    // Mesi della stagione (nov → ott) con la stagione di confronto sovrapposta.
+    const seasonChart = @json($seasonChart);
 
     new Chart(document.getElementById('monthlyChart').getContext('2d'), {
         type: 'bar',
         data: {
-            labels: months,
+            labels: seasonChart.labels,
             datasets: [{
-                label: 'Ricavi (€)',
-                data: monthlyValues,
+                label: seasonChart.current.name,
+                data: seasonChart.current.values,
                 backgroundColor: 'rgba(16, 185, 129, 0.85)',
                 hoverBackgroundColor: '#059669',
+                borderRadius: 8,
+                borderSkipped: false,
+            }, {
+                label: seasonChart.compare.name,
+                data: seasonChart.compare.values,
+                backgroundColor: 'rgba(148, 163, 184, 0.55)',
+                hoverBackgroundColor: '#94a3b8',
                 borderRadius: 8,
                 borderSkipped: false,
             }]
@@ -338,8 +345,11 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { display: false },
-                tooltip: { backgroundColor: '#0f172a', padding: 12, cornerRadius: 10, callbacks: { label: c => '€' + c.parsed.y.toLocaleString('it-IT', { minimumFractionDigits: 2 }) } }
+                legend: { display: true, position: 'bottom' },
+                tooltip: {
+                    backgroundColor: '#0f172a', padding: 12, cornerRadius: 10,
+                    callbacks: { label: c => c.dataset.label + ': €' + c.parsed.y.toLocaleString('it-IT', { minimumFractionDigits: 2 }) }
+                }
             },
             scales: {
                 y: { beginAtZero: true, grid: { color: 'rgba(15,23,42,0.05)' }, ticks: { callback: v => '€' + v.toLocaleString('it-IT') } },
