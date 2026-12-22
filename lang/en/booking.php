@@ -25,6 +25,8 @@ return [
         'account_exists' => 'An account with this email already exists. Log in before continuing, or untick "Create an account".',
         'no_date' => 'Select a departure date.',
         'departure_unavailable' => 'This departure is no longer available.',
+        'generic' => 'An unexpected error occurred. Please try again or message us on WhatsApp.',
+        'too_many_attempts' => 'You have created too many bookings in a short time. Please try again later or message us on WhatsApp.',
         'bookings_closed' => 'Bookings for this departure are closed (booking closed at :deadline).',
         'need_adult' => 'At least one adult is required.',
         'children_dob' => 'Check the children\'s dates of birth: each one must match an available reduction.',
@@ -33,6 +35,7 @@ return [
     ],
 
     'discount' => [
+        'user_limit' => 'You have already used this discount code the maximum number of times allowed.',
         'invalid' => 'Invalid or expired code.',
         'applied' => 'Code applied successfully.',
     ],

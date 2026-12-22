@@ -17,11 +17,16 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class BookingForm extends Component
 {
+    // Impostata solo dal server: il browser non la può modificare.
+    #[Locked]
     public Tour $tour;
+    // Impostata solo dal server: il browser non la può modificare.
+    #[Locked]
     public ?TourDeparture $departure = null;
 
     /**
@@ -30,6 +35,8 @@ class BookingForm extends Component
      *
      * @var array<string, array<int, string>>
      */
+    // Impostata solo dal server: il browser non la può modificare.
+    #[Locked]
     public array $availableDates = [];
 
     /** Data scelta (YYYY-MM-DD) — usata solo in modalità self-pick. */
@@ -117,10 +124,14 @@ class BookingForm extends Component
      *
      * @var array<int, int>
      */
+    // Impostata solo dal server: il browser non la può modificare.
+    #[Locked]
     public array $selectedAddons = [];
 
     public string $discountCode = '';
     public ?string $discountFeedback = null;
+    // Impostata solo dal server: il browser non la può modificare.
+    #[Locked]
     public bool $discountValid = false;
 
     // Dati cliente / prenotante
@@ -160,6 +171,8 @@ class BookingForm extends Component
      * all'agenzia (source=b2b, attribution_source=b2b_portal) e redirect verso
      * il portale b2b invece del checkout pubblico.
      */
+    // Impostata solo dal server: il browser non la può modificare.
+    #[Locked]
     public bool $b2bMode = false;
 
     /**
@@ -167,6 +180,8 @@ class BookingForm extends Component
      * un'agenzia (iframe). È un normale flusso cliente referenziato (?ref=TOKEN),
      * ma serve a marcare l'attribuzione come 'b2b_widget' anziché 'b2b_referral'.
      */
+    // Impostata solo dal server: il browser non la può modificare.
+    #[Locked]
     public bool $widgetMode = false;
 
     /** Mostra il modale di avviso "il gruppo verrà diviso su più catamarani". */
@@ -860,6 +875,9 @@ class BookingForm extends Component
         return $this->submit($bookingService);
     }
 
+    /** Prenotazioni create per IP in un'ora (sito e widget). */
+    public const MAX_BOOKINGS_PER_HOUR = 6;
+
     public function submit(BookingService $bookingService)
     {
         $this->errorMessage = null;
@@ -1037,6 +1055,19 @@ class BookingForm extends Component
             $payload['user_id'] = User::where('email', $this->customer_email)->value('id');
         }
 
+        // Limite di prenotazioni per IP (sito e widget): ogni prenotazione
+        // non pagata tiene i posti fino alla scadenza, quindi un invio a
+        // raffica potrebbe esaurire una partenza senza pagare. L'agenzia
+        // autenticata ne è esclusa.
+        if (! $this->b2bMode) {
+            $limiterKey = 'booking-submit:'.request()->ip();
+            if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($limiterKey, self::MAX_BOOKINGS_PER_HOUR)) {
+                $this->errorMessage = __('booking.errors.too_many_attempts');
+                return null;
+            }
+            \Illuminate\Support\Facades\RateLimiter::hit($limiterKey, 3600);
+        }
+
         try {
             $booking = $bookingService->create($payload, $this->b2bMode ? 'b2b' : 'website');
 
@@ -1123,7 +1154,7 @@ class BookingForm extends Component
 
             return redirect()->route('payment.show', $booking->uuid);
         } catch (\Throwable $e) {
-            $this->errorMessage = $e->getMessage();
+            $this->errorMessage = \App\Support\UserFacingError::message($e);
             return null;
         }
     }

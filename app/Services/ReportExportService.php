@@ -66,6 +66,16 @@ class ReportExportService
         return 'report-solarya-' . trim($slug, '-') . '-' . now()->format('Y-m-d') . '.xlsx';
     }
 
+    /**
+     * Cella di testo inserito da clienti o operatori (nomi, email, tour):
+     * scritta sempre come stringa, così "=HYPERLINK(...)" o "=cmd|..." nel
+     * nome di un cliente non diventa una formula aprendo il file.
+     */
+    private function text($sheet, string $cell, ?string $value): void
+    {
+        $sheet->setCellValueExplicit($cell, (string) $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+    }
+
     // ---------------------------------------------------------------- fogli
 
     private function sheetRiepilogo($sheet, Carbon $start, Carbon $end, string $periodLabel, array $statuses): void
@@ -200,7 +210,7 @@ class ReportExportService
 
         $r = 2;
         foreach ($perTour as $t) {
-            $sheet->setCellValue("A{$r}", $t->tour->name ?? 'Tour sconosciuto');
+            $this->text($sheet, "A{$r}", $t->tour->name ?? 'Tour sconosciuto');
             $sheet->setCellValue("B{$r}", (int) $t->prenotazioni);
             $sheet->setCellValue("C{$r}", (int) $t->passeggeri);
             $sheet->setCellValue("D{$r}", (float) $t->venduto);
@@ -258,10 +268,10 @@ class ReportExportService
             $sheet->setCellValue("B{$r}", $b->created_at->format('d/m/Y H:i'));
             $sheet->setCellValue("C{$r}", $b->booking_date?->format('d/m/Y') ?? '-');
             $sheet->setCellValue("D{$r}", $time ? Carbon::parse($time)->format('H:i') : '-');
-            $sheet->setCellValue("E{$r}", $b->tour->name ?? '-');
+            $this->text($sheet, "E{$r}", $b->tour->name ?? '-');
             $sheet->setCellValue("F{$r}", $b->b2b_user_id ? 'Agenzia' : 'Diretto');
-            $sheet->setCellValue("G{$r}", $b->customer_full_name);
-            $sheet->setCellValue("H{$r}", $b->customer_email);
+            $this->text($sheet, "G{$r}", $b->customer_full_name);
+            $this->text($sheet, "H{$r}", $b->customer_email);
             $sheet->setCellValue("I{$r}", (int) $b->seats);
             $sheet->setCellValue("J{$r}", $b->status->label());
             $sheet->setCellValue("K{$r}", $countsAsRevenue ? 'Sì' : 'No');
@@ -360,7 +370,7 @@ class ReportExportService
                 continue; // niente attività nel periodo: salta per non sporcare il foglio
             }
 
-            $sheet->setCellValue("A{$r}", $tour->name);
+            $this->text($sheet, "A{$r}", $tour->name);
             $sheet->setCellValue("B{$r}", $capSlot);
             $sheet->setCellValue("C{$r}", $partenze);
             $sheet->setCellValue("D{$r}", $capMax);

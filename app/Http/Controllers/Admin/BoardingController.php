@@ -162,6 +162,10 @@ class BoardingController extends Controller
             ], 422);
         }
 
+        if ($response = $this->unpaidTransferGuard($request, $seat)) {
+            return $response;
+        }
+
         if ($seat->isBoarded()) {
             return response()->json([
                 'success' => false,
@@ -203,6 +207,9 @@ class BoardingController extends Controller
             $seat->unmarkBoarded();
             $action = 'unboarded';
         } else {
+            if ($response = $this->unpaidTransferGuard($request, $seat)) {
+                return $response;
+            }
             $seat->markBoarded(auth()->id());
             $action = 'boarded';
         }
@@ -212,6 +219,35 @@ class BoardingController extends Controller
             'action' => $action,
             'seat' => $this->seatPayload($seat->fresh(['boardedBy', 'booking'])),
         ]);
+    }
+
+    /**
+     * Bonifico non ancora verificato: il passeggero resta in lista (è un
+     * cliente reale) ma non si imbarca col solo QR. Prima bastava prenotare
+     * a bonifico, senza pagare, per avere un biglietto valido all'imbarco.
+     * L'operatore può imbarcare comunque confermando (confirm_unpaid=1), e la
+     * scelta resta nel registro.
+     */
+    private function unpaidTransferGuard(Request $request, BookingSeat $seat): ?JsonResponse
+    {
+        if ($seat->booking->status !== BookingStatus::AWAITING_TRANSFER) {
+            return null;
+        }
+        if ($request->boolean('confirm_unpaid')) {
+            \App\Support\BookingLog::info('boarding_unpaid', 'Imbarcato con bonifico non ancora verificato', $seat->booking, [
+                'seat_id' => $seat->id,
+                'by' => auth()->id(),
+            ]);
+
+            return null;
+        }
+
+        return response()->json([
+            'success' => false,
+            'code' => 'awaiting_transfer',
+            'message' => 'Bonifico non ancora verificato per la prenotazione #'.$seat->booking->booking_number.'. Controlla il pagamento prima di imbarcare.',
+            'seat' => $this->seatPayload($seat),
+        ], 409);
     }
 
     private function seatsFor(TourDeparture $departure)
@@ -240,6 +276,7 @@ class BoardingController extends Controller
             'boarded' => $seat->boarded_at !== null,
             'boarded_at' => optional($seat->boarded_at)->format('H:i'),
             'boarded_by' => $seat->boardedBy?->name,
+            'awaiting_transfer' => $seat->booking->status === BookingStatus::AWAITING_TRANSFER,
         ];
     }
 }

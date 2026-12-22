@@ -173,9 +173,19 @@ class PaymentController extends Controller
             return; // già elaborato (idempotenza: webhook + ritorno possono arrivare entrambi)
         }
 
+        // "Prenotazione" atomica del pagamento: webhook e pagina di ritorno
+        // possono arrivare nello stesso istante. Il controllo qui sopra legge
+        // uno stato vecchio in entrambe le richieste; questo UPDATE condizionato
+        // passa per una sola, così amount_paid non viene sommato due volte.
+        $claimed = Payment::whereKey($payment->id)
+            ->where('status', '!=', PaymentStatus::SUCCEEDED->value)
+            ->update(['status' => PaymentStatus::SUCCEEDED->value, 'paid_at' => now()]);
+        if ($claimed === 0) {
+            return;
+        }
+
+        $payment->refresh();
         $payment->update([
-            'status' => PaymentStatus::SUCCEEDED,
-            'paid_at' => now(),
             'gateway_payment_intent' => $paymentIntentId ?? $payment->gateway_payment_intent,
             'gateway_response' => array_merge(
                 $payment->gateway_response ?? [],
@@ -186,8 +196,9 @@ class PaymentController extends Controller
         $booking = $payment->booking;
         $intent = $payment->gateway_response['intent'] ?? 'full';
 
-        // Aggiorna l'importo effettivamente incassato.
-        $booking->update(['amount_paid' => (float) $booking->amount_paid + (float) $payment->amount]);
+        // Aggiorna l'importo effettivamente incassato (incremento atomico).
+        \App\Models\Booking::whereKey($booking->id)->increment('amount_paid', (float) $payment->amount);
+        $booking->refresh();
 
         BookingLog::info('payment_succeeded', 'Pagamento Stripe registrato', $booking, [
             'intent' => $intent,

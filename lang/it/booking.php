@@ -25,6 +25,8 @@ return [
         'account_exists' => 'Esiste già un account con questa email. Accedi prima di proseguire, oppure deseleziona "Crea un account".',
         'no_date' => 'Seleziona una data di partenza.',
         'departure_unavailable' => 'Questa partenza non è più disponibile.',
+        'generic' => 'Si è verificato un errore imprevisto. Riprova oppure scrivici su WhatsApp.',
+        'too_many_attempts' => 'Hai creato troppe prenotazioni in poco tempo. Riprova più tardi o scrivici su WhatsApp.',
         'bookings_closed' => 'Le prenotazioni per questa partenza sono chiuse (chiusura: :deadline).',
         'need_adult' => 'Serve almeno un adulto.',
         'children_dob' => 'Controlla le date di nascita dei bambini: ognuna deve corrispondere a una riduzione disponibile.',
@@ -33,6 +35,7 @@ return [
     ],
 
     'discount' => [
+        'user_limit' => 'Hai già usato questo codice sconto il numero massimo di volte consentito.',
         'invalid' => 'Codice non valido o scaduto.',
         'applied' => 'Codice applicato correttamente.',
     ],

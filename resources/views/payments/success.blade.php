@@ -100,7 +100,7 @@
                                                     <div class="small text-muted mb-2" style="min-height:1.4em">
                                                         {{ trim(($seat->guest_first_name ?? '') . ' ' . ($seat->guest_last_name ?? '')) ?: __('account.detail.passenger_todo') }}
                                                     </div>
-                                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode($seat->qr_code) }}" alt="QR" style="display:block;margin:0 auto;max-width:180px">
+                                                    <img src="{{ app(\App\Services\QrCodeService::class)->pngDataUri($seat->qr_code, 180, 2) }}" alt="QR" style="display:block;margin:0 auto;max-width:180px">
                                                     <div class="mt-2 small text-muted"><code>{{ $seat->qr_code }}</code></div>
                                                 </div>
                                             </div>

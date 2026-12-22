@@ -64,6 +64,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Prepend: il suo "dopo" (riscrittura cookie/header) deve girare per
         // ultimo, fuori dai cookie/session middleware.
         $middleware->prependToGroup('web', \App\Http\Middleware\WidgetEmbeddableMiddleware::class);
+        // Header di sicurezza ovunque (anti-clickjacking, nosniff, HSTS…);
+        // il widget mantiene la sua CSP frame-ancestors.
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->validateCsrfTokens(except: [
             'webhooks/stripe',
         ]);

@@ -1894,7 +1894,7 @@ extension=intl
 -- Esegui in phpMyAdmin o MySQL CLI
 CREATE DATABASE solaryatravel CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE USER 'genericUsr'@'localhost' IDENTIFIED BY 'Password08$';
+CREATE USER 'genericUsr'@'localhost' IDENTIFIED BY 'cambia-questa-password';
 GRANT ALL PRIVILEGES ON solaryatravel.* TO 'genericUsr'@'localhost';
 FLUSH PRIVILEGES;
 ```
@@ -1935,7 +1935,7 @@ DB_HOST=127.0.0.1
 DB_PORT=8889
 DB_DATABASE=solaryatravel
 DB_USERNAME=genericUsr
-DB_PASSWORD=Password08$
+DB_PASSWORD=cambia-questa-password
 DB_CHARSET=utf8mb4
 DB_COLLATION=utf8mb4_unicode_ci
 

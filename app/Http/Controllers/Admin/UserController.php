@@ -23,10 +23,12 @@ class UserController extends Controller
             // Ruolo operativo di bordo: entra in admin ma vede solo l'Imbarco.
             'skipper'     => 'Skipper (solo imbarco)',
             'admin'       => 'Amministratore',
-            'super_admin' => 'Super Admin',
         ];
-        // Le agenzie B2B le crea/gestisce chi ha poteri gestionali completi.
+        // Super Admin e agenzie B2B li assegna solo chi ha poteri gestionali
+        // completi: prima un semplice admin poteva promuovere sé stesso (o
+        // chiunque) a Super Admin.
         if (auth()->user()->hasSuperAdminPowers()) {
+            $roles['super_admin'] = 'Super Admin';
             $roles['b2b'] = 'Agenzia (B2B)';
         }
         if (auth()->user()->isSystemAdmin()) {
@@ -112,6 +114,8 @@ class UserController extends Controller
     {
         // Un utente tecnico può essere modificato solo da un altro system_admin.
         abort_if($user->role === 'system_admin' && ! auth()->user()->isSystemAdmin(), 403);
+        // Un admin semplice non tocca i Super Admin (né password né ruolo).
+        abort_if($user->role === 'super_admin' && ! auth()->user()->hasSuperAdminPowers(), 403);
 
         $roles = $this->availableRoles();
 
@@ -122,6 +126,8 @@ class UserController extends Controller
     {
         // Un utente tecnico può essere modificato solo da un altro system_admin.
         abort_if($user->role === 'system_admin' && ! auth()->user()->isSystemAdmin(), 403);
+        // Un admin semplice non tocca i Super Admin (né password né ruolo).
+        abort_if($user->role === 'super_admin' && ! auth()->user()->hasSuperAdminPowers(), 403);
 
         $validated = $request->validate([
             'name'             => ['required', 'string', 'max:255'],
@@ -180,6 +186,8 @@ class UserController extends Controller
     {
         // Un utente tecnico può essere eliminato solo da un altro system_admin.
         abort_if($user->role === 'system_admin' && ! auth()->user()->isSystemAdmin(), 403);
+        // Un admin semplice non tocca i Super Admin (né password né ruolo).
+        abort_if($user->role === 'super_admin' && ! auth()->user()->hasSuperAdminPowers(), 403);
 
         // Prevent deleting the only system_admin (ruolo tecnico).
         if ($user->role === 'system_admin' && User::where('role', 'system_admin')->count() <= 1) {

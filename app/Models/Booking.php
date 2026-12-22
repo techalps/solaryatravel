@@ -370,12 +370,27 @@ class Booking extends Model
      * Prenotazioni in attesa la cui scadenza di pagamento è passata: sono i
      * "carrelli" da svuotare (annullare, liberando i posti).
      */
+    /**
+     * Prenotazione dal sito mai arrivata al checkout: dopo questi minuti dalla
+     * creazione scade anche senza payment_deadline, altrimenti terrebbe i
+     * posti per sempre (bastava non aprire la pagina di pagamento).
+     */
+    public const ABANDONED_AFTER_MINUTES = 60;
+
     public function scopeExpiredCheckout($query)
     {
-        return $query
-            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::AWAITING_TRANSFER])
-            ->whereNotNull('payment_deadline')
-            ->where('payment_deadline', '<', now());
+        return $query->where(function ($q) {
+            $q->whereIn('status', [BookingStatus::PENDING, BookingStatus::AWAITING_TRANSFER])
+                ->whereNotNull('payment_deadline')
+                ->where('payment_deadline', '<', now());
+        })->orWhere(function ($q) {
+            // Solo il sito/widget: le prenotazioni admin e agenzia in attesa
+            // aspettano il cliente che riceve il link e non vanno annullate.
+            $q->where('status', BookingStatus::PENDING)
+                ->whereNull('payment_deadline')
+                ->where('source', 'website')
+                ->where('created_at', '<', now()->subMinutes(self::ABANDONED_AFTER_MINUTES));
+        });
     }
 
     public function isConfirmed(): bool

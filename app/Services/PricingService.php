@@ -284,7 +284,9 @@ class PricingService
             ->where('is_active', true)
             ->first();
 
-        if (!$discount || !$discount->isValid()) {
+        // canBeUsed: validità + limite totale + importo minimo (prima il
+        // minimo era ignorato).
+        if (!$discount || !$discount->canBeUsed($amount)) {
             return null;
         }
 

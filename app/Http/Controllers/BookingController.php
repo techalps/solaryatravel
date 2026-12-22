@@ -128,7 +128,7 @@ class BookingController extends Controller
                 'departure_id' => $validated['tour_departure_id'] ?? null,
                 'email' => $validated['customer_email'] ?? null,
             ]);
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', \App\Support\UserFacingError::message($e));
         }
     }
 
@@ -248,7 +248,9 @@ class BookingController extends Controller
         $booking->load(['tour', 'departure', 'addons.addon', 'payments', 'checkIns', 'seatRecords.catamaran', 'seatRecords.ageBracket']);
 
         if (auth()->check()) {
-            if (auth()->user()->role !== 'admin' &&
+            // hasFullAdminAccess: prima il controllo era role === 'admin' e
+            // lasciava fuori Super Admin e System Admin.
+            if (! auth()->user()->hasFullAdminAccess() &&
                 $booking->user_id !== auth()->id() &&
                 $booking->customer_email !== auth()->user()->email) {
                 abort(403);
@@ -308,7 +310,7 @@ class BookingController extends Controller
      */
     public function cancel(Booking $booking): RedirectResponse
     {
-        if (auth()->check() && auth()->user()->role !== 'admin') {
+        if (auth()->check() && ! auth()->user()->hasFullAdminAccess()) {
             if ($booking->user_id !== auth()->id() &&
                 $booking->customer_email !== auth()->user()->email) {
                 abort(403);
@@ -356,7 +358,7 @@ class BookingController extends Controller
 
             return redirect()->route('booking.show', $booking->uuid)->with('success', $msg);
         } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', \App\Support\UserFacingError::message($e));
         }
     }
 

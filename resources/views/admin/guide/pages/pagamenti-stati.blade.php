@@ -12,7 +12,25 @@
     <strong>Imbarco:</strong> sono imbarcabili (compaiono nello scanner e nelle liste imbarco) le
     prenotazioni in stato <strong>Acconto versato, Attesa bonifico, Confermata, Check-in</strong> —
     non solo le confermate. Le prenotazioni "In attesa" (non pagate) non sono imbarcabili.
+    <br><br>
+    <strong>Attesa bonifico all'imbarco:</strong> il passeggero compare in lista con l'etichetta
+    <em>"Bonifico da verificare"</em>, ma scansionando il QR non viene imbarcato: prima controlla il
+    pagamento. Se vuoi farlo salire comunque, premi "Imbarca" nella lista e conferma; la scelta resta
+    registrata nel log.
 </div>
+
+<h2>Prenotazioni dal sito mai pagate</h2>
+<ul>
+    <li>
+        Una prenotazione fatta dal sito o dal widget che non arriva mai alla pagina di pagamento viene
+        annullata da sola dopo <strong>60 minuti</strong>, così i posti tornano liberi. Quelle create
+        dall'admin o dalle agenzie non scadono da sole (aspettano il cliente che riceve il link).
+    </li>
+    <li>
+        Dallo stesso indirizzo internet si possono creare al massimo 6 prenotazioni all'ora sul sito: oltre,
+        il cliente vede un messaggio che lo invita a riprovare più tardi o a scrivere su WhatsApp.
+    </li>
+</ul>
 
 <h2>Metodi di pagamento</h2>
 <ul>

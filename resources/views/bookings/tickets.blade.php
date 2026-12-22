@@ -116,7 +116,8 @@
                         {{-- QR side --}}
                         <div class="ticket-qr-side">
                             <div class="ticket-qr-box">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={{ urlencode($seat->qr_code) }}&ecc=H&margin=2"
+                                {{-- QR generato sul server: il codice del biglietto non va a servizi esterni. --}}
+                                <img src="{{ app(\App\Services\QrCodeService::class)->pngDataUri($seat->qr_code, 240, 2) }}"
                                      alt="QR biglietto" style="display:block;width:200px;height:200px">
                             </div>
                             <div class="ticket-code"><code>{{ $seat->qr_code }}</code></div>

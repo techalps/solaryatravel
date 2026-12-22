@@ -80,8 +80,15 @@ class WidgetEmbeddableMiddleware
         if ($request->is('livewire/*')) {
             $referer = (string) $request->headers->get('referer', '');
             if ($referer !== '') {
+                // Solo un Referer del NOSTRO host: prima bastava una pagina
+                // /widget su qualsiasi altro sito per far passare il cookie di
+                // sessione (anche di un admin) a SameSite=None.
+                $host = (string) parse_url($referer, PHP_URL_HOST);
+                if (strcasecmp($host, $request->getHost()) !== 0) {
+                    return false;
+                }
                 $path = (string) parse_url($referer, PHP_URL_PATH);
-                return $path === '/widget' || str_starts_with($path, '/widget');
+                return $path === '/widget' || str_starts_with($path, '/widget/');
             }
         }
 

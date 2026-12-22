@@ -548,13 +548,27 @@ class ReportController extends Controller
         return $data;
     }
 
+    /**
+     * Un valore che inizia con = + - @ (o tab/a capo) viene letto da Excel
+     * come formula: lo neutralizziamo con un apostrofo davanti. I numeri
+     * (anche negativi) restano numeri.
+     */
+    public static function csvSafe(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) && ! is_numeric(str_replace(',', '.', $value)) && $value !== '-') {
+            return "'".$value;
+        }
+
+        return $value;
+    }
+
     private function exportToCsv(array $data, string $type): Response
     {
         $filename = "{$type}_export_" . now()->format('Y-m-d_His') . ".csv";
 
         $content = '';
         foreach ($data as $row) {
-            $content .= implode(';', array_map(fn($cell) => '"' . str_replace('"', '""', $cell) . '"', $row)) . "\n";
+            $content .= implode(';', array_map(fn($cell) => '"' . str_replace('"', '""', self::csvSafe((string) $cell)) . '"', $row)) . "\n";
         }
 
         return response($content)

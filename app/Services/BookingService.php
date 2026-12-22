@@ -133,6 +133,8 @@ class BookingService
                 );
             }
 
+            $this->assertDiscountAvailableFor($pricing['discount_code_id'] ?? null, (string) ($data['customer_email'] ?? ''));
+
             $countingSeats = $pricing['counting_seats'];
             if ($countingSeats <= 0) {
                 throw new \Exception('Numero posti non valido.');
@@ -302,7 +304,7 @@ class BookingService
 
             // Aggiorna utilizzo discount code
             if ($pricing['discount_code_id']) {
-                DiscountCode::find($pricing['discount_code_id'])?->increment('times_used');
+                DiscountCode::find($pricing['discount_code_id'])?->increment('usage_count');
             }
 
             \App\Support\BookingLog::info('booking_create', 'Prenotazione creata', $booking, [
@@ -316,6 +318,29 @@ class BookingService
 
             return $booking->fresh(['seatRecords.catamaran', 'tour', 'departure']);
         });
+    }
+
+    /**
+     * Limite "utilizzi per utente" del codice sconto, contato per email del
+     * cliente sulle prenotazioni non annullate (vale anche per chi prenota
+     * senza account).
+     */
+    protected function assertDiscountAvailableFor(?int $discountCodeId, string $email): void
+    {
+        if (! $discountCodeId || trim($email) === '') {
+            return;
+        }
+        $code = DiscountCode::find($discountCodeId);
+        if (! $code || ! $code->user_limit) {
+            return;
+        }
+        $used = Booking::where('discount_code_id', $code->id)
+            ->whereRaw('LOWER(customer_email) = ?', [mb_strtolower(trim($email))])
+            ->whereNotIn('status', [BookingStatus::CANCELLED->value, BookingStatus::REFUNDED->value])
+            ->count();
+        if ($used >= (int) $code->user_limit) {
+            throw new \Exception(__('booking.discount.user_limit'));
+        }
     }
 
     /**
@@ -359,6 +384,8 @@ class BookingService
             $complimentarySeats,
             $complimentaryIncludesAddons
         );
+
+        $this->assertDiscountAvailableFor($pricing['discount_code_id'] ?? null, (string) ($data['customer_email'] ?? ''));
 
         $countingSeats = $pricing['counting_seats'];
         if ($countingSeats <= 0) {
@@ -417,7 +444,7 @@ class BookingService
         $this->storeAddonLines($booking, $pricing['addon_lines'] ?? []);
 
         if ($pricing['discount_code_id']) {
-            DiscountCode::find($pricing['discount_code_id'])?->increment('times_used');
+            DiscountCode::find($pricing['discount_code_id'])?->increment('usage_count');
         }
 
         return $booking->fresh(['seatRecords.catamaran', 'tour', 'departure']);
@@ -692,7 +719,7 @@ class BookingService
             $releasedBlocks = $this->releaseExclusiveBlocks($booking);
 
             if ($booking->discount_code_id) {
-                DiscountCode::find($booking->discount_code_id)?->decrement('times_used');
+                DiscountCode::find($booking->discount_code_id)?->decrement('usage_count');
             }
 
             \App\Support\BookingLog::info('booking_cancel', 'Prenotazione annullata (posti liberati)', $booking, [

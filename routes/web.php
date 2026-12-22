@@ -88,7 +88,11 @@ foreach (array_keys((array) config('locales.names', [])) as $locale) {
 // come URL canonica → 301 alla versione senza prefisso, per non generare
 // contenuto duplicato se qualcuno linkasse quella forma.
 Route::get('/it/{path?}', function (?string $path = null) {
-    return redirect(($path ? '/'.$path : '/'), 301);
+    // ltrim: "/it//altro-sito.com" diventava "//altro-sito.com", cioè un
+    // redirect verso un sito esterno.
+    $path = ltrim((string) $path, '/\\');
+
+    return redirect(($path !== '' ? '/'.$path : '/'), 301);
 })->where('path', '.*')->name('locale.legacy-it');
 
 // Switcher di lingua: salva la preferenza e torna alla STESSA pagina

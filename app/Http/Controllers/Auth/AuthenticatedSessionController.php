@@ -37,14 +37,33 @@ class AuthenticatedSessionController extends Controller
 
         // Redirect esplicito (es. ritorno alla pagina di pagamento dopo login),
         // accettato solo se è un percorso interno per evitare open-redirect.
+        // Prima bastava che iniziasse con l'URL del sito: anche
+        // "https://www.solaryatravel.com.altro-sito.com" passava.
         $redirect = $request->input('redirect');
-        if (! $request->user()->isAdmin() && is_string($redirect) && str_starts_with($redirect, url('/'))) {
+        if (! $request->user()->isAdmin() && is_string($redirect) && self::isInternalUrl($redirect, $request)) {
             return redirect()->to($redirect);
         }
 
         // Area di atterraggio per ruolo (lo skipper va all'imbarco, non alla
         // dashboard che non può vedere).
         return redirect()->intended(route($request->user()->homeRouteName()));
+    }
+
+    /**
+     * Vero se $url porta a questo stesso sito: percorso relativo ("/…", non
+     * "//…") oppure URL assoluto con lo stesso host.
+     */
+    public static function isInternalUrl(string $url, Request $request): bool
+    {
+        if (str_starts_with($url, '/')) {
+            return ! str_starts_with($url, '//') && ! str_starts_with($url, '/\\');
+        }
+        $parts = parse_url($url);
+        if (! is_array($parts) || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)) {
+            return false;
+        }
+
+        return isset($parts['host']) && strcasecmp($parts['host'], $request->getHost()) === 0;
     }
 
     /**

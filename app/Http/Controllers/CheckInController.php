@@ -129,7 +129,8 @@ class CheckInController extends Controller
             ->with(['tour', 'departure', 'addons', 'checkIns'])
             ->firstOrFail();
 
-        if (!auth()->check() || auth()->user()->role !== 'admin') {
+        // Staff (anche skipper, Super Admin e System Admin): prima solo 'admin'.
+        if (!auth()->check() || ! auth()->user()->isAdmin()) {
             abort(403);
         }
 

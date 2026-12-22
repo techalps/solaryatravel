@@ -157,6 +157,7 @@
         const cat = s.catamaran ? `<span class="badge text-bg-light border ms-1">${escapeHtml(s.catamaran)}</span>` : '';
         const bracket = s.age_bracket ? `<span class="text-muted small ms-2">${escapeHtml(s.age_bracket)}</span>` : '';
         const time = s.boarded_at ? `<span class="small text-success ms-2"><i class="bi bi-check-circle-fill"></i> ${s.boarded_at}</span>` : '';
+        const unpaid = s.awaiting_transfer ? `<span class="badge text-bg-warning ms-1" title="Bonifico non ancora verificato"><i class="bi bi-bank"></i> Bonifico da verificare</span>` : '';
         const btn = s.boarded
             ? `<button class="btn btn-sm btn-outline-danger seat-toggle" data-id="${s.id}"><i class="bi bi-arrow-counterclockwise"></i></button>`
             : `<button class="btn btn-sm btn-success seat-toggle" data-id="${s.id}"><i class="bi bi-check-lg"></i> Imbarca</button>`;
@@ -168,7 +169,7 @@
                     ${escapeHtml(s.name)}${bracket}
                 </div>
                 <div class="small text-muted">
-                    <span class="font-monospace">#${escapeHtml(s.booking_number)}</span> ${cat} ${time}
+                    <span class="font-monospace">#${escapeHtml(s.booking_number)}</span> ${cat} ${unpaid} ${time}
                 </div>
             </div>
             <div>${btn}</div>
@@ -223,6 +224,9 @@
                 if (navigator.vibrate) navigator.vibrate(150);
                 fetchState();
                 setTimeout(() => flashSeat(body.seat.id), 200);
+            } else if (body && body.code === 'awaiting_transfer') {
+                showFeedback('warn', body.message + ' Per imbarcare comunque usa il pulsante Imbarca nella lista.');
+                if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
             } else if (body && body.code === 'already_boarded') {
                 showFeedback('warn', body.message);
                 if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
@@ -282,13 +286,23 @@
         if (!btn) return;
         const id = btn.dataset.id;
         btn.disabled = true;
-        fetch(toggleUrlTpl.replace('__SEAT__', id), {
+        const send = (confirmUnpaid) => fetch(toggleUrlTpl.replace('__SEAT__', id), {
             method: 'POST',
-            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-        })
-        .then(r => r.json())
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify(confirmUnpaid ? { confirm_unpaid: 1 } : {}),
+        }).then(r => r.json());
+        send(false)
         .then(body => {
-            if (body.success) {
+            // Bonifico non verificato: si imbarca solo se l'operatore conferma.
+            if (body && body.code === 'awaiting_transfer') {
+                return confirm(body.message + '\n\nImbarcare comunque?') ? send(true) : body;
+            }
+            return body;
+        })
+        .then(body => {
+            if (body && body.code === 'awaiting_transfer') {
+                showFeedback('warn', 'Imbarco non registrato: bonifico da verificare.');
+            } else if (body.success) {
                 showFeedback(body.action === 'boarded' ? 'success' : 'warn',
                     body.action === 'boarded' ? `${body.seat.name} imbarcato.` : `Imbarco annullato per ${body.seat.name}.`);
                 fetchState();
