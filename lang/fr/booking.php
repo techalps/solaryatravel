@@ -29,7 +29,7 @@ return [
         'account_exists' => 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous avant de continuer ou décochez « Créer un compte ».',
         'no_date' => 'Sélectionnez une date de départ.',
         'departure_unavailable' => 'Ce départ n\'est plus disponible.',
-        'bookings_closed' => 'Les réservations pour ce départ sont closes (clôture à :time la veille).',
+        'bookings_closed' => 'Les réservations pour ce départ sont closes (clôture : :deadline).',
         'need_adult' => 'Au moins un adulte est requis.',
         'children_dob' => 'Vérifiez les dates de naissance des enfants : chacune doit correspondre à une réduction disponible.',
         'invalid_date' => 'Date non valide.',

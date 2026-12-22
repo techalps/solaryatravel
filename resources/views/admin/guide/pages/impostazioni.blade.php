@@ -37,6 +37,24 @@
     <li>Non serve nessun abbonamento: è un normale link che apre WhatsApp con il messaggio già scritto.</li>
 </ul>
 
+<h2>Chiusura prenotazioni</h2>
+<ul>
+    <li>
+        Decidi <strong>quanti giorni prima</strong> della partenza e <strong>fino a che ora</strong>
+        si può prenotare. Esempio: 1 giorno e 22:00 → una partenza del 10/07 si prenota fino
+        alle 22:00 del 09/07.
+    </li>
+    <li>
+        Con <strong>0 giorni</strong> si prenota anche il giorno stesso, fino all'orario scelto. Se
+        l'orario è dopo la partenza, le prenotazioni chiudono comunque all'ora di partenza.
+    </li>
+    <li>
+        Il valore globale vale per tutti i tour. Nella tabella "Chiusura prenotazioni per tour"
+        puoi dare a un singolo tour giorni e orario diversi; lascia vuoto per usare quello globale.
+    </li>
+    <li>Vale su sito, portale agenzie e widget. Dall'admin puoi sempre inserire prenotazioni anche dopo la chiusura.</li>
+</ul>
+
 <h2>Altre opzioni</h2>
 <ul>
     <li>Dati bancari per il bonifico, mittente email, e parametri generali del sito.</li>

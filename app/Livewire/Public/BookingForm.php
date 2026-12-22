@@ -800,7 +800,7 @@ class BookingForm extends Component
         }
 
         // Orario limite di prenotazione (server-side, anti-manomissione): la
-        // partenza non dev'essere passata né oltre la scadenza (orario del giorno
+        // partenza non dev'essere passata né oltre la scadenza (orario di N giorni
         // prima, per-tour o globale). L'admin non passa da qui (usa il flusso admin).
         $departAt = \Carbon\Carbon::parse($this->departure->departure_date->toDateString()
             .' '.\Carbon\Carbon::parse($this->departure->start_time)->format('H:i:s'));
@@ -808,8 +808,9 @@ class BookingForm extends Component
             $this->errorMessage = __('booking.errors.departure_unavailable');
             return null;
         }
-        if (now()->gt($this->tour->bookingDeadlineFor($departAt))) {
-            $this->errorMessage = __('booking.errors.bookings_closed', ['time' => $this->tour->effectiveCutoffTime()]);
+        $deadline = $this->tour->bookingDeadlineFor($departAt);
+        if (now()->gt($deadline)) {
+            $this->errorMessage = __('booking.errors.bookings_closed', ['deadline' => $deadline->format('d/m/Y H:i')]);
             return null;
         }
 

@@ -33,6 +33,7 @@ class Tour extends Model
         'is_active',
         'booking_on_request',
         'booking_cutoff_time',
+        'booking_cutoff_days',
         'sort_order',
         'meta_title',
         'meta_description',
@@ -84,15 +85,31 @@ class Tour extends Model
     }
 
     /**
-     * Scadenza entro cui si può prenotare la partenza del giorno $departureDate:
-     * l'orario limite applicato al GIORNO PRIMA della partenza.
-     * Es. partenza 10/07 + cutoff 22:00 → prenotabile fino al 09/07 22:00.
+     * Giorni di anticipo della chiusura prenotazioni (0 = il giorno stesso):
+     * quelli propri del tour se impostati, altrimenti il default globale.
+     */
+    public function effectiveCutoffDays(): int
+    {
+        return $this->booking_cutoff_days !== null
+            ? (int) $this->booking_cutoff_days
+            : \App\Support\Settings::bookingCutoffDays();
+    }
+
+    /**
+     * Scadenza entro cui si può prenotare la partenza $departureAt: l'orario
+     * limite applicato a N giorni prima della partenza (N = effectiveCutoffDays).
+     * Es. partenza 10/07, 1 giorno, 22:00 → prenotabile fino al 09/07 22:00.
+     * Con 0 giorni si prenota il giorno stesso fino all'orario, ma mai oltre
+     * l'orario di partenza (0 giorni + 22:00 su una partenza delle 10:00 →
+     * chiude alle 10:00).
      */
     public function bookingDeadlineFor(\Carbon\Carbon $departureAt): \Carbon\Carbon
     {
         [$h, $m] = array_map('intval', explode(':', $this->effectiveCutoffTime()));
 
-        return $departureAt->copy()->subDay()->setTime($h, $m, 0);
+        $deadline = $departureAt->copy()->subDays($this->effectiveCutoffDays())->setTime($h, $m, 0);
+
+        return $deadline->gt($departureAt) ? $departureAt->copy() : $deadline;
     }
 
     public function getRouteKeyName(): string

@@ -25,7 +25,7 @@ return [
         'account_exists' => 'An account with this email already exists. Log in before continuing, or untick "Create an account".',
         'no_date' => 'Select a departure date.',
         'departure_unavailable' => 'This departure is no longer available.',
-        'bookings_closed' => 'Bookings for this departure are closed (booking closes at :time the day before).',
+        'bookings_closed' => 'Bookings for this departure are closed (booking closed at :deadline).',
         'need_adult' => 'At least one adult is required.',
         'children_dob' => 'Check the children\'s dates of birth: each one must match an available reduction.',
         'invalid_date' => 'Invalid date.',

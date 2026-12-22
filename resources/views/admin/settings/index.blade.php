@@ -443,43 +443,49 @@
                             </div>
                         </div>
 
-                        {{-- Orario limite di prenotazione (globale) --}}
+                        {{-- Chiusura prenotazioni (globale) --}}
                         <div class="dash-card mb-3">
                             <div class="dash-card-header">
-                                <h3><i class="bi bi-hourglass-split me-2 text-primary"></i>Orario limite di prenotazione</h3>
+                                <h3><i class="bi bi-hourglass-split me-2 text-primary"></i>Chiusura prenotazioni</h3>
                             </div>
                             <div class="dash-card-body">
-                                <p class="small text-muted">Fino a che orario del <strong>giorno precedente</strong> si può prenotare una partenza. Vale su sito, portale agenzie e widget. Questo è il valore <strong>globale</strong>; puoi sovrascriverlo per singolo tour qui sotto.</p>
+                                <p class="small text-muted">Quanti giorni prima della partenza, e fino a che orario, si può prenotare. Con <strong>0 giorni</strong> si prenota il giorno stesso fino all'orario indicato (mai oltre l'orario di partenza). Vale su sito, portale agenzie e widget. Questo è il valore <strong>globale</strong>; puoi sovrascriverlo per singolo tour qui sotto.</p>
                                 <div class="row g-3 align-items-end">
-                                    <div class="col-md-4">
-                                        <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-clock me-1"></i>Orario limite (giorno prima)</label>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-calendar-minus me-1"></i>Giorni prima</label>
+                                        <input type="number" name="booking_cutoff_days" min="0" max="60"
+                                               value="{{ old('booking_cutoff_days', $settings['booking_cutoff_days'] ?? 1) }}" class="form-control" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-clock me-1"></i>Entro le ore</label>
                                         <input type="time" name="booking_cutoff_time"
                                                value="{{ old('booking_cutoff_time', $settings['booking_cutoff_time'] ?? '22:00') }}" class="form-control" required>
                                     </div>
-                                    <div class="col-md-8">
+                                    <div class="col-md-6">
                                         <div class="alert border-0 rounded-3 small mb-0" style="background:rgba(2,132,199,.08); color:#0369a1">
                                             <i class="bi bi-info-circle me-1"></i>
-                                            Esempio: <strong>22:00</strong> → una partenza del 10/07 è prenotabile fino alle 22:00 del 09/07.
+                                            Esempi per una partenza del 10/07: <strong>1 giorno, 22:00</strong> → fino alle 22:00 del 09/07; <strong>0 giorni, 08:00</strong> → fino alle 08:00 del 10/07.
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        {{-- Orario limite per singolo tour (form separato: tourCutoffsForm) --}}
+                        {{-- Chiusura prenotazioni per singolo tour (form separato: tourCutoffsForm) --}}
                         <div class="dash-card mb-3">
                             <div class="dash-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                <h3 class="mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Orario limite per tour</h3>
+                                <h3 class="mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Chiusura prenotazioni per tour</h3>
                                 <div class="d-flex align-items-center gap-2">
+                                    <input type="number" name="apply_all_days" form="tourCutoffsForm" min="0" max="60" class="form-control form-control-sm" style="width:90px" placeholder="giorni" title="Giorni prima da applicare a tutti">
                                     <input type="time" name="apply_all_time" form="tourCutoffsForm" class="form-control form-control-sm" style="width:auto" title="Orario da applicare a tutti">
                                     <button type="submit" form="tourCutoffsForm" class="btn btn-sm btn-outline-primary"
-                                            onclick="return confirm('Applicare questo orario a TUTTI i tour attivi?')">
+                                            onclick="return confirm('Applicare questi valori a TUTTI i tour attivi?')">
                                         <i class="bi bi-check2-all me-1"></i>Applica a tutti
                                     </button>
                                 </div>
                             </div>
                             <div class="dash-card-body">
-                                <p class="small text-muted">Lascia vuoto un tour per usare l'orario <strong>globale</strong> qui sopra. Un orario specifico lo sovrascrive solo per quel tour.</p>
+                                <p class="small text-muted">Lascia vuoto un campo per usare il valore <strong>globale</strong> qui sopra ({{ $settings['booking_cutoff_days'] ?? 1 }} {{ (int) ($settings['booking_cutoff_days'] ?? 1) === 1 ? 'giorno' : 'giorni' }} prima, entro le {{ $settings['booking_cutoff_time'] ?? '22:00' }}). Un valore specifico lo sovrascrive solo per quel tour.</p>
                                 @if($activeTours->isEmpty())
                                     <div class="alert alert-light border small mb-0">Nessun tour attivo.</div>
                                 @else
@@ -488,13 +494,22 @@
                                             <thead class="table-light">
                                                 <tr class="small text-uppercase text-muted">
                                                     <th>Tour</th>
-                                                    <th style="width:200px">Orario limite (giorno prima)</th>
+                                                    <th style="width:150px">Giorni prima</th>
+                                                    <th style="width:200px">Entro le ore</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 @foreach($activeTours as $t)
                                                     <tr>
                                                         <td class="fw-semibold">{{ $t->name }}</td>
+                                                        <td>
+                                                            <div class="input-group input-group-sm">
+                                                                <input type="number" name="cutoff_days[{{ $t->id }}]" form="tourCutoffsForm" min="0" max="60"
+                                                                       value="{{ $t->booking_cutoff_days }}"
+                                                                       class="form-control" placeholder="globale">
+                                                                <span class="input-group-text text-muted small">{{ $t->booking_cutoff_days !== null ? 'specifico' : 'globale' }}</span>
+                                                            </div>
+                                                        </td>
                                                         <td>
                                                             <div class="input-group input-group-sm">
                                                                 <input type="time" name="cutoff[{{ $t->id }}]" form="tourCutoffsForm"
@@ -508,7 +523,7 @@
                                             </tbody>
                                         </table>
                                         <button type="submit" form="tourCutoffsForm" class="btn btn-primary btn-sm">
-                                            <i class="bi bi-save me-1"></i>Salva orari per tour
+                                            <i class="bi bi-save me-1"></i>Salva chiusura per tour
                                         </button>
                                     </div>
                                 @endif

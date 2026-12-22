@@ -11,35 +11,57 @@ use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
- * Orario limite di prenotazione: si prenota fino a un orario del GIORNO PRIMA
- * della partenza (globale, con override per-tour). L'admin (includePast) lo ignora.
+ * Chiusura prenotazioni: si prenota fino a un orario di N giorni prima della
+ * partenza (0 = il giorno stesso; globale, con override per-tour).
+ * L'admin (includePast) la ignora.
  */
 class BookingCutoffTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function setGlobalCutoff(string $time): void
+    private ?string $settingsBackup = null;
+
+    protected function setUp(): void
     {
+        parent::setUp();
         $path = storage_path('app/settings.json');
-        $data = is_file($path) ? json_decode(file_get_contents($path), true) : [];
-        $data['booking_cutoff_time'] = $time;
-        file_put_contents($path, json_encode($data));
-        Cache::forget('app_settings');
+        $this->settingsBackup = is_file($path) ? file_get_contents($path) : null;
     }
 
     protected function tearDown(): void
     {
-        $this->setGlobalCutoff('22:00');
+        $path = storage_path('app/settings.json');
+        if ($this->settingsBackup === null) {
+            @unlink($path);
+        } else {
+            file_put_contents($path, $this->settingsBackup);
+        }
+        Cache::forget('app_settings');
         parent::tearDown();
     }
 
-    private function tourWithDailyDepartures(?string $cutoff = null): Tour
+    private function setGlobal(string $key, mixed $value): void
+    {
+        $path = storage_path('app/settings.json');
+        $data = is_file($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+        $data[$key] = $value;
+        file_put_contents($path, json_encode($data));
+        Cache::forget('app_settings');
+    }
+
+    private function setGlobalCutoff(string $time): void
+    {
+        $this->setGlobal('booking_cutoff_time', $time);
+    }
+
+    private function tourWithDailyDepartures(?string $cutoff = null, ?int $days = null): Tour
     {
         $cat = Catamaran::create(['name' => 'Cat', 'slug' => 'cat-'.uniqid(), 'capacity' => 10, 'is_active' => true]);
         $tour = Tour::create([
             'name' => 'T', 'slug' => 't-'.uniqid(), 'is_active' => true,
             'booking_on_request' => false,
             'booking_cutoff_time' => $cutoff ? $cutoff.':00' : null,
+            'booking_cutoff_days' => $days,
         ]);
         $tour->catamarans()->attach($cat->id);
         TourPeriod::create([
@@ -83,5 +105,75 @@ class BookingCutoffTest extends TestCase
         $public = $svc->generate($tour, now(), now()->addDays(3), false);
 
         $this->assertGreaterThanOrEqual($public->count(), $all->count());
+    }
+
+    public function test_senza_giorni_impostati_resta_il_giorno_prima(): void
+    {
+        $this->setGlobal('booking_cutoff_days', null);
+        $tour = $this->tourWithDailyDepartures('22:00');
+        $this->assertSame(1, $tour->effectiveCutoffDays());
+    }
+
+    public function test_giorni_globali_e_override_per_tour(): void
+    {
+        $this->setGlobal('booking_cutoff_days', 3);
+        $global = $this->tourWithDailyDepartures('18:00');
+        $own = $this->tourWithDailyDepartures('18:00', 0);
+
+        $depAt = now()->addDays(10)->setTime(10, 0);
+        $this->assertSame(3, $global->effectiveCutoffDays());
+        $this->assertEquals($depAt->copy()->subDays(3)->format('Y-m-d').' 18:00', $global->bookingDeadlineFor($depAt)->format('Y-m-d H:i'));
+        $this->assertSame(0, $own->effectiveCutoffDays());
+    }
+
+    public function test_zero_giorni_si_prenota_il_giorno_stesso_fino_all_orario(): void
+    {
+        $tour = $this->tourWithDailyDepartures('08:00', 0);
+        $depAt = now()->addDays(2)->setTime(10, 0);
+
+        $this->assertEquals($depAt->format('Y-m-d').' 08:00', $tour->bookingDeadlineFor($depAt)->format('Y-m-d H:i'));
+    }
+
+    public function test_zero_giorni_non_va_mai_oltre_la_partenza(): void
+    {
+        // 0 giorni + 22:00 su una partenza delle 10:00 → chiude alle 10:00.
+        $tour = $this->tourWithDailyDepartures('22:00', 0);
+        $depAt = now()->addDays(2)->setTime(10, 0);
+
+        $this->assertEquals($depAt->format('Y-m-d H:i'), $tour->bookingDeadlineFor($depAt)->format('Y-m-d H:i'));
+    }
+
+    public function test_zero_giorni_la_partenza_di_oggi_resta_prenotabile_sul_sito(): void
+    {
+        $this->travelTo(now()->startOfDay()->setTime(7, 0));
+        $tour = $this->tourWithDailyDepartures('09:00', 0);
+        $public = app(DepartureGeneratorService::class)->generate($tour, now(), now(), false);
+        $this->assertCount(1, $public, 'alle 07:00 la partenza delle 10:00 di oggi è prenotabile (chiude alle 09:00)');
+
+        $this->travelTo(now()->startOfDay()->setTime(9, 30));
+        $public = app(DepartureGeneratorService::class)->generate($tour->fresh(), now(), now(), false);
+        $this->assertCount(0, $public, 'dopo le 09:00 la partenza di oggi non è più prenotabile');
+    }
+
+    public function test_impostazioni_per_tour_salvano_giorni_e_orario(): void
+    {
+        $admin = \App\Models\User::factory()->create(['role' => 'system_admin']);
+        $tour = $this->tourWithDailyDepartures();
+
+        $this->actingAs($admin)->post(route('admin.settings.tour-cutoffs'), [
+            'cutoff' => [$tour->id => '07:30'],
+            'cutoff_days' => [$tour->id => '0'],
+        ])->assertRedirect();
+
+        $tour->refresh();
+        $this->assertSame(0, $tour->booking_cutoff_days);
+        $this->assertSame('07:30', $tour->effectiveCutoffTime());
+
+        // Vuoto = torna al globale.
+        $this->actingAs($admin)->post(route('admin.settings.tour-cutoffs'), [
+            'cutoff' => [$tour->id => ''],
+            'cutoff_days' => [$tour->id => ''],
+        ]);
+        $this->assertNull($tour->fresh()->booking_cutoff_days);
     }
 }

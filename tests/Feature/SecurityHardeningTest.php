@@ -151,6 +151,7 @@ class SecurityHardeningTest extends TestCase
             'stripe_webhook_secret' => '',
             'smtp_password' => '',
             'admin_smtp_password' => 'NUOVA_PASSWORD_ADMIN',
+            'booking_cutoff_days' => 1,
         ]);
 
         $this->actingAs($admin)

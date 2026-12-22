@@ -161,13 +161,25 @@ class Settings
 
     /**
      * Orario limite di prenotazione GLOBALE (default per i tour che non ne hanno
-     * uno proprio): si prenota fino a questo orario del giorno PRIMA della
-     * partenza. Formato "HH:MM". Default 22:00.
+     * uno proprio): si prenota fino a questo orario di N giorni prima della
+     * partenza (vedi bookingCutoffDays). Formato "HH:MM". Default 22:00.
      */
     public static function bookingCutoffTime(): string
     {
         $v = trim((string) self::get('booking_cutoff_time', '22:00'));
         return preg_match('/^\d{1,2}:\d{2}/', $v) ? substr($v, 0, 5) : '22:00';
+    }
+
+    /**
+     * Giorni di anticipo GLOBALI della chiusura prenotazioni (default per i
+     * tour che non ne hanno di propri): 1 = entro l'orario limite del giorno
+     * prima, 0 = il giorno stesso. Default 1.
+     */
+    public static function bookingCutoffDays(): int
+    {
+        $v = self::get('booking_cutoff_days', 1);
+
+        return is_numeric($v) ? max(0, (int) $v) : 1;
     }
 
     public static function bankTransferEnabled(): bool

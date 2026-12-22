@@ -34,7 +34,7 @@ class SettingsController extends Controller
         // Tour attivi per la sezione "orari limite di prenotazione" (per-tour).
         $activeTours = \App\Models\Tour::where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'booking_cutoff_time']);
+            ->get(['id', 'name', 'booking_cutoff_time', 'booking_cutoff_days']);
 
         return view('admin.settings.index', compact('settings', 'activeTours'));
     }
@@ -81,8 +81,9 @@ class SettingsController extends Controller
             // Minimo partecipanti per confermare la partenza
             'min_participants' => 'required|integer|min:1|max:50',
             'min_participants_deadline_label' => 'nullable|string|max:120',
-            // Orario limite di prenotazione globale (HH:MM del giorno prima).
+            // Chiusura prenotazioni globale: orario HH:MM di N giorni prima (0 = il giorno stesso).
             'booking_cutoff_time' => 'required|date_format:H:i',
+            'booking_cutoff_days' => 'required|integer|min:0|max:60',
             'default_seats' => 'required|integer|min:1|max:50',
             'payment_deadline_minutes' => 'required|integer|min:5|max:1440',
             'stripe_public_key' => 'nullable|string|max:255',
@@ -141,33 +142,49 @@ class SettingsController extends Controller
     }
 
     /**
-     * Salva gli orari limite di prenotazione per i singoli tour.
-     * - "applica a tutti": scrive lo stesso orario su tutti i tour attivi;
-     * - altrimenti: per ogni tour, orario proprio oppure vuoto = usa il globale.
+     * Salva la chiusura prenotazioni (giorni prima + orario) per i singoli tour.
+     * - "applica a tutti": scrive gli stessi giorni/orario su tutti i tour attivi;
+     * - altrimenti: per ogni tour, valori propri oppure vuoto = usa il globale.
      */
     public function updateTourCutoffs(Request $request): \Illuminate\Http\RedirectResponse
     {
-        // Modalità "applica a tutti": un unico orario per ogni tour attivo.
-        if ($request->filled('apply_all_time')) {
-            $request->validate(['apply_all_time' => 'date_format:H:i']);
-            \App\Models\Tour::where('is_active', true)
-                ->update(['booking_cutoff_time' => $request->input('apply_all_time') . ':00']);
+        // Modalità "applica a tutti": stessi valori per ogni tour attivo.
+        if ($request->filled('apply_all_time') || $request->filled('apply_all_days')) {
+            $data = $request->validate([
+                'apply_all_time' => 'nullable|date_format:H:i',
+                'apply_all_days' => 'nullable|integer|min:0|max:60',
+            ]);
+            $update = [];
+            if (filled($data['apply_all_time'] ?? null)) {
+                $update['booking_cutoff_time'] = $data['apply_all_time'] . ':00';
+            }
+            if (filled($data['apply_all_days'] ?? null)) {
+                $update['booking_cutoff_days'] = (int) $data['apply_all_days'];
+            }
+            \App\Models\Tour::where('is_active', true)->update($update);
 
-            return back()->with('success', 'Orario limite applicato a tutti i tour attivi.');
+            return back()->with('success', 'Chiusura prenotazioni applicata a tutti i tour attivi.');
         }
 
-        // Modalità per-tour: mappa tour_id => "HH:MM" (o vuoto = usa il globale).
+        // Modalità per-tour: mappe tour_id => "HH:MM" / giorni (vuoto = usa il globale).
         $data = $request->validate([
             'cutoff' => 'array',
             'cutoff.*' => 'nullable|date_format:H:i',
+            'cutoff_days' => 'array',
+            'cutoff_days.*' => 'nullable|integer|min:0|max:60',
         ]);
 
-        foreach ($data['cutoff'] ?? [] as $tourId => $time) {
-            \App\Models\Tour::where('id', (int) $tourId)
-                ->update(['booking_cutoff_time' => $time ? $time . ':00' : null]);
+        $ids = array_unique(array_merge(array_keys($data['cutoff'] ?? []), array_keys($data['cutoff_days'] ?? [])));
+        foreach ($ids as $tourId) {
+            $time = $data['cutoff'][$tourId] ?? null;
+            $days = $data['cutoff_days'][$tourId] ?? null;
+            \App\Models\Tour::where('id', (int) $tourId)->update([
+                'booking_cutoff_time' => $time ? $time . ':00' : null,
+                'booking_cutoff_days' => ($days === null || $days === '') ? null : (int) $days,
+            ]);
         }
 
-        return back()->with('success', 'Orari limite dei tour aggiornati.');
+        return back()->with('success', 'Chiusura prenotazioni dei tour aggiornata.');
     }
 
     /**
@@ -226,7 +243,10 @@ class SettingsController extends Controller
     private function saveSettings(array $settings): void
     {
         $path = storage_path('app/settings.json');
-        file_put_contents($path, json_encode($settings, JSON_PRETTY_PRINT));
+        // Unisce ai valori già salvati: le chiavi che non arrivano dal modulo
+        // (es. quelle gestite da altre pagine) non vanno perse.
+        $current = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+        file_put_contents($path, json_encode(array_merge($current, $settings), JSON_PRETTY_PRINT));
     }
 
     /**
@@ -268,8 +288,9 @@ class SettingsController extends Controller
             // Minimo partecipanti
             'min_participants' => 6,
             'min_participants_deadline_label' => '48 ore prima della partenza',
-            // Orario limite di prenotazione globale (giorno prima)
+            // Chiusura prenotazioni globale: orario di N giorni prima
             'booking_cutoff_time' => '22:00',
+            'booking_cutoff_days' => 1,
             'stripe_public_key' => config('services.stripe.key', ''),
             'stripe_secret_key' => '',
             'stripe_webhook_secret' => '',

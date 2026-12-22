@@ -29,7 +29,7 @@ return [
         'account_exists' => 'Mit dieser E-Mail-Adresse besteht bereits ein Konto. Melden Sie sich an, bevor Sie fortfahren, oder deaktivieren Sie „Konto erstellen".',
         'no_date' => 'Bitte wählen Sie ein Abfahrtsdatum.',
         'departure_unavailable' => 'Diese Abfahrt ist nicht mehr verfügbar.',
-        'bookings_closed' => 'Die Buchungen für diese Abfahrt sind geschlossen (Annahmeschluss um :time am Vortag).',
+        'bookings_closed' => 'Die Buchungen für diese Abfahrt sind geschlossen (Annahmeschluss: :deadline).',
         'need_adult' => 'Mindestens ein Erwachsener ist erforderlich.',
         'children_dob' => 'Bitte prüfen Sie die Geburtsdaten der Kinder: Jedes muss einer verfügbaren Ermäßigung entsprechen.',
         'invalid_date' => 'Ungültiges Datum.',

@@ -25,7 +25,7 @@ return [
         'account_exists' => 'Esiste già un account con questa email. Accedi prima di proseguire, oppure deseleziona "Crea un account".',
         'no_date' => 'Seleziona una data di partenza.',
         'departure_unavailable' => 'Questa partenza non è più disponibile.',
-        'bookings_closed' => 'Le prenotazioni per questa partenza sono chiuse (si prenota entro le :time del giorno prima).',
+        'bookings_closed' => 'Le prenotazioni per questa partenza sono chiuse (chiusura: :deadline).',
         'need_adult' => 'Serve almeno un adulto.',
         'children_dob' => 'Controlla le date di nascita dei bambini: ognuna deve corrispondere a una riduzione disponibile.',
         'invalid_date' => 'Data non valida.',
