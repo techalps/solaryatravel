@@ -550,8 +550,8 @@
                                     </label>
                                     <div class="input-group">
                                         <input type="password" name="stripe_secret_key" id="stripeSecret"
-                                               value="{{ old('stripe_secret_key', $settings['stripe_secret_key'] ?? '') }}"
-                                               placeholder="sk_live_..."
+                                               value="" autocomplete="new-password"
+                                               placeholder="{{ filled($settings['stripe_secret_key'] ?? null) ? 'Impostata · lascia vuoto per non cambiarla' : 'sk_live_...' }}"
                                                class="form-control font-monospace small">
                                         <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('stripeSecret', this)">
                                             <i class="bi bi-eye"></i>
@@ -564,8 +564,8 @@
                                     </label>
                                     <div class="input-group">
                                         <input type="password" name="stripe_webhook_secret" id="stripeWebhook"
-                                               value="{{ old('stripe_webhook_secret', $settings['stripe_webhook_secret'] ?? '') }}"
-                                               placeholder="whsec_..."
+                                               value="" autocomplete="new-password"
+                                               placeholder="{{ filled($settings['stripe_webhook_secret'] ?? null) ? 'Impostata · lascia vuoto per non cambiarla' : 'whsec_...' }}"
                                                class="form-control font-monospace small">
                                         <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('stripeWebhook', this)">
                                             <i class="bi bi-eye"></i>
@@ -614,7 +614,8 @@
                                         </label>
                                         <div class="input-group">
                                             <input type="password" name="smtp_password" id="smtpPwd"
-                                                   value="{{ old('smtp_password', $settings['smtp_password'] ?? '') }}"
+                                                   value="" autocomplete="new-password"
+                                                   placeholder="{{ filled($settings['smtp_password'] ?? null) ? 'Impostata · lascia vuoto per non cambiarla' : 'Non impostata' }}"
                                                    class="form-control">
                                             <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('smtpPwd', this)">
                                                 <i class="bi bi-eye"></i>
@@ -673,8 +674,9 @@
                                         <div class="col-md-4">
                                             <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-key me-1"></i>Password</label>
                                             <input type="password" name="admin_smtp_password"
-                                                   value="{{ old('admin_smtp_password', $settings['admin_smtp_password'] ?? '') }}"
-                                                   class="form-control" autocomplete="new-password">
+                                                   value="" autocomplete="new-password"
+                                                   placeholder="{{ filled($settings['admin_smtp_password'] ?? null) ? 'Impostata · lascia vuoto per non cambiarla' : 'Non impostata' }}"
+                                                   class="form-control">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-shield-check me-1"></i>Crittografia</label>

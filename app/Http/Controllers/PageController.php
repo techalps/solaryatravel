@@ -72,7 +72,25 @@ class PageController extends Controller
             $validated['tax_code'] = strtoupper(trim($validated['tax_code']));
         }
 
-        $user->update($validated);
+        $user->fill($validated);
+
+        // Le prenotazioni "mie" si riconoscono anche per email (quelle fatte
+        // da ospite): una nuova email deve essere verificata, altrimenti
+        // chiunque poteva mettere quella di un altro cliente e vederne
+        // prenotazioni, documenti e biglietti.
+        $emailChanged = $user->isDirty('email');
+        if ($emailChanged) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
+
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+
+            return redirect()->route('verification.notice')
+                ->with('status', 'verification-link-sent');
+        }
 
         return redirect()->route('profile')->with('success', 'Dati aggiornati con successo.');
     }

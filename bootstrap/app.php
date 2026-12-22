@@ -67,7 +67,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'webhooks/stripe',
         ]);
-        $middleware->trustProxies(at: '*');
+        // Dietro il proxy OVH servono solo protocollo (https) e IP del client.
+        // Fidarsi anche di X-Forwarded-Host/Prefix/Port permetteva a chiunque
+        // di scegliere l'host dei link generati (reset password verso un sito
+        // esterno) e di aggirare HostGateMiddleware. Gli IP del proxy non sono
+        // fissi, quindi resta '*', ma solo su questi due header.
+        $middleware->trustProxies(
+            at: '*',
+            headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR
+                | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Traccia in modo uniforme i fallimenti di invio email (anche quelli delle

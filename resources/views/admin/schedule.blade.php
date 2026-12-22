@@ -208,6 +208,15 @@
             no_show:    { cls: 's-no_show',    label: 'No show',    icon: 'bi-eye-slash' },
         };
 
+        // Il titolo è il nome scritto dal cliente nel form pubblico: senza
+        // escape un nome come <img onerror=…> eseguiva codice nella sessione
+        // dell'admin che apriva la prenotazione.
+        function esc(v) {
+            const d = document.createElement('div');
+            d.textContent = v == null ? '' : String(v);
+            return d.innerHTML;
+        }
+
         function row(icon, label, value) {
             return `
                 <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
@@ -225,18 +234,18 @@
 
             document.getElementById('modal-content').innerHTML = `
                 <div class="text-center mb-3">
-                    <span class="status-pill ${s.cls}"><i class="bi ${s.icon}"></i>${s.label}</span>
-                    <h4 class="mt-3 mb-1 fw-bold">${event.title}</h4>
-                    <div class="text-muted small">#${p.booking_number}</div>
+                    <span class="status-pill ${s.cls}"><i class="bi ${s.icon}"></i>${esc(s.label)}</span>
+                    <h4 class="mt-3 mb-1 fw-bold">${esc(event.title)}</h4>
+                    <div class="text-muted small">#${esc(p.booking_number)}</div>
                 </div>
                 <div class="bg-light rounded-3 p-3">
-                    ${row('bi-compass', 'Tour', p.tour || 'N/A')}
+                    ${row('bi-compass', 'Tour', esc(p.tour || 'N/A'))}
                     ${row('bi-calendar3', 'Data', dateStr)}
                     ${row('bi-clock', 'Orario', `${startStr} – ${endStr}`)}
-                    ${row('bi-water', 'Catamarano', p.catamaran || '<span class="text-muted fw-normal">Non assegnato</span>')}
+                    ${row('bi-water', 'Catamarano', p.catamaran ? esc(p.catamaran) : '<span class="text-muted fw-normal">Non assegnato</span>')}
                     <div class="d-flex justify-content-between align-items-center pt-2">
                         <span class="text-muted small"><i class="bi bi-people me-2"></i>Ospiti</span>
-                        <span class="fw-semibold">${p.guests}</span>
+                        <span class="fw-semibold">${esc(p.guests)}</span>
                     </div>
                 </div>
             `;

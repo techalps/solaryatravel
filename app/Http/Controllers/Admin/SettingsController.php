@@ -14,6 +14,18 @@ use Illuminate\Support\Str;
 class SettingsController extends Controller
 {
     /**
+     * Credenziali che la pagina NON rimanda più al browser: i campi arrivano
+     * vuoti e "vuoto" in salvataggio significa "lascia invariata". Prima erano
+     * nel value="" degli input, leggibili da qualunque script nella pagina.
+     */
+    private const SECRET_KEYS = [
+        'stripe_secret_key',
+        'stripe_webhook_secret',
+        'smtp_password',
+        'admin_smtp_password',
+    ];
+
+    /**
      * Display settings page.
      */
     public function index(): View
@@ -112,6 +124,13 @@ class SettingsController extends Controller
             \App\Support\Locales::available(),
             $chosen
         ));
+
+        $current = $this->getSettings();
+        foreach (self::SECRET_KEYS as $key) {
+            if (blank($validated[$key] ?? null)) {
+                $validated[$key] = $current[$key] ?? null;
+            }
+        }
 
         $this->saveSettings($validated);
 

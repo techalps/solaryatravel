@@ -300,6 +300,14 @@
             emptyLog.classList.remove('d-none');
         });
 
+        // Nome cliente e messaggi arrivano da dati inseriti nel form pubblico:
+        // vanno inseriti come testo, non come HTML.
+        function esc(v) {
+            const d = document.createElement('div');
+            d.textContent = v == null ? '' : String(v);
+            return d.innerHTML;
+        }
+
         function showResult(data) {
             resultPanel.classList.remove('d-none');
 
@@ -316,7 +324,7 @@
                         <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3" style="width:72px;height:72px;">
                             <i class="bi bi-check-lg" style="font-size:2.25rem"></i>
                         </div>
-                        <h4 class="fw-bold text-success mb-1">${data.message || 'Prenotazione verificata con successo'}</h4>
+                        <h4 class="fw-bold text-success mb-1">${esc(data.message || 'Prenotazione verificata con successo')}</h4>
                         <p class="text-muted small mb-0">Il passeggero può procedere all'imbarco</p>
                     </div>
                     ${b.booking_number ? `
@@ -324,19 +332,19 @@
                             <div class="row g-3">
                                 <div class="col-sm-6">
                                     <div class="small text-muted text-uppercase fw-semibold mb-1" style="letter-spacing:.04em">Prenotazione</div>
-                                    <div class="font-monospace fw-bold">#${b.booking_number}</div>
+                                    <div class="font-monospace fw-bold">#${esc(b.booking_number)}</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <div class="small text-muted text-uppercase fw-semibold mb-1" style="letter-spacing:.04em">Cliente</div>
-                                    <div class="fw-semibold">${b.customer_name ?? '—'}</div>
+                                    <div class="fw-semibold">${esc(b.customer_name ?? '—')}</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <div class="small text-muted text-uppercase fw-semibold mb-1" style="letter-spacing:.04em">Catamarano</div>
-                                    <div><i class="bi bi-water text-primary me-1"></i>${b.catamaran ?? '—'}</div>
+                                    <div><i class="bi bi-water text-primary me-1"></i>${esc(b.catamaran ?? '—')}</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <div class="small text-muted text-uppercase fw-semibold mb-1" style="letter-spacing:.04em">Ospiti</div>
-                                    <div><i class="bi bi-people text-muted me-1"></i>${b.seats ?? '—'}</div>
+                                    <div><i class="bi bi-people text-muted me-1"></i>${esc(b.seats ?? '—')}</div>
                                 </div>
                             </div>
                         </div>` : ''}
@@ -358,7 +366,7 @@
                             <i class="bi bi-x-lg" style="font-size:2.25rem"></i>
                         </div>
                         <h4 class="fw-bold text-danger mb-1">Operazione non riuscita</h4>
-                        <p class="text-muted">${data.message || 'Si è verificato un errore'}</p>
+                        <p class="text-muted">${esc(data.message || 'Si è verificato un errore')}</p>
                     </div>
                 `;
 
@@ -384,8 +392,8 @@
             node.innerHTML = `
                 <span class="avatar-sm ${cls}"><i class="bi ${icon}"></i></span>
                 <div class="flex-grow-1 min-w-0">
-                    <div class="fw-semibold text-truncate">${item.name}</div>
-                    <div class="small text-muted text-truncate">${item.detail}</div>
+                    <div class="fw-semibold text-truncate">${esc(item.name)}</div>
+                    <div class="small text-muted text-truncate">${esc(item.detail)}</div>
                 </div>
                 <span class="small text-muted text-nowrap">${item.time}</span>
             `;
