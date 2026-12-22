@@ -95,6 +95,7 @@ return [
         'amount_paid' => 'Gezahlter Betrag',
         'refund' => 'Erstattung (:percentage %)',
         'penalty' => 'Einbehaltene Stornogebühr',
+        'guarantee' => 'Stornogarantie (nicht erstattbar)',
     ],
 
     'refunded' => [

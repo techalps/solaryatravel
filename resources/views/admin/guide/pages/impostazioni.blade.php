@@ -55,6 +55,46 @@
     <li>Vale su sito, portale agenzie e widget. Dall'admin puoi sempre inserire prenotazioni anche dopo la chiusura.</li>
 </ul>
 
+<h2>Extra a quantità</h2>
+<ul>
+    <li>
+        Il cliente sceglie <strong>quante unità</strong> di ogni extra vuole, anche meno dei passeggeri
+        (es. 2 pranzi su 4 persone). Il prezzo è prezzo × quantità.
+    </li>
+    <li>
+        Il massimo dipende dal tipo prezzo dell'extra (Admin → Extra): <strong>per persona</strong> fino al
+        numero di passeggeri; <strong>per unità</strong> fino alla "Quantità massima" (vuota = 10);
+        <strong>per prenotazione</strong> fino alla "Quantità massima" (vuota = 1, si sceglie con una spunta).
+    </li>
+    <li>Un extra disattivato non si può più aggiungere, nemmeno forzando il modulo.</li>
+</ul>
+
+<h2>Garanzia cancellazione</h2>
+<ul>
+    <li>
+        È un extra speciale che trovi in Admin → Extra con il badge <strong>Garanzia</strong>: da lì ne cambi
+        prezzo, nome, traduzioni e la accendi o spegni con "Attivo".
+    </li>
+    <li>
+        Nel modulo di prenotazione (sito, agenzie, widget) compare come spunta separata. È facoltativa,
+        ma se scelta vale per <strong>tutti i passeggeri</strong> che occupano un posto.
+    </li>
+    <li>I codici sconto non la riducono.</li>
+    <li>
+        In caso di annullamento la garanzia <strong>non si rimborsa mai</strong>. Se il cliente annulla almeno
+        N ore prima della partenza (Impostazioni → "Garanzia cancellazione: rimborso fino a", default 24)
+        riceve il 100% del resto; più tardi valgono le penali normali sul resto.
+    </li>
+    <li>
+        Nel modale di annullamento della prenotazione vedi se la garanzia copre l'annullamento; nelle
+        email di annullamento compare come riga a parte.
+    </li>
+    <li>
+        La sezione 5 dei Termini e condizioni ora si aggiorna da sola con le penali impostate e, se la
+        garanzia è attiva, con le sue condizioni.
+    </li>
+</ul>
+
 <h2>Altre opzioni</h2>
 <ul>
     <li>Dati bancari per il bonifico, mittente email, e parametri generali del sito.</li>

@@ -42,12 +42,22 @@
             </ul>
             <p class="legal-p">In caso di mancato saldo nei termini previsti, Solarya Travel potrà annullare la prenotazione trattenendo l'acconto versato.</p>
 
-            <h2 class="legal-h2">5. Politica di Cancellazione</h2>
+            {{-- Fasce lette dalle Impostazioni (penali di storno), così il testo resta allineato ai rimborsi reali. --}}
+            @php
+                [$cTier1, $cTier2, $cTierUnder] = \App\Support\Settings::cancellationPolicy();
+                $cGuarantee = \App\Models\Addon::activeGuarantee();
+            @endphp
+            <h2 class="legal-h2" id="cancellazione">5. Politica di Cancellazione</h2>
             <ul class="legal-list">
-                <li><strong>Oltre 14 giorni prima della partenza:</strong> rimborso del 70% dell'importo versato.</li>
-                <li><strong>Tra 14 e 7 giorni prima della partenza:</strong> rimborso del 50% dell'importo versato.</li>
-                <li><strong>Entro 7 giorni dalla partenza:</strong> nessun rimborso.</li>
+                <li><strong>Almeno {{ $cTier1['days'] }} giorni prima della partenza:</strong> {{ $cTier1['refund'] > 0 ? 'rimborso del '.$cTier1['refund'].'% dell\'importo versato.' : 'nessun rimborso.' }}</li>
+                @if($cTier2['days'] < $cTier1['days'])
+                    <li><strong>Da {{ $cTier2['days'] }} a {{ $cTier1['days'] - 1 }} giorni prima della partenza:</strong> {{ $cTier2['refund'] > 0 ? 'rimborso del '.$cTier2['refund'].'% dell\'importo versato.' : 'nessun rimborso.' }}</li>
+                @endif
+                <li><strong>Meno di {{ min($cTier1['days'], $cTier2['days']) }} giorni prima della partenza:</strong> {{ $cTierUnder['refund'] > 0 ? 'rimborso del '.$cTierUnder['refund'].'% dell\'importo versato.' : 'nessun rimborso.' }}</li>
             </ul>
+            @if($cGuarantee)
+                <p class="legal-p"><strong>Garanzia cancellazione.</strong> Al momento della prenotazione è possibile aggiungere la Garanzia cancellazione al costo di € {{ number_format((float) $cGuarantee->price, 2, ',', '.') }} a persona. È facoltativa, ma se scelta si applica a tutti i passeggeri della prenotazione. Con la garanzia, annullando almeno {{ \App\Support\Settings::guaranteeHours() }} ore prima della partenza si riceve il rimborso dell'intero importo versato, esclusa la garanzia, che non è rimborsabile. Annullando più tardi valgono le condizioni indicate sopra.</p>
+            @endif
             <p class="legal-p">La mancata presentazione ("No Show") comporta la perdita totale delle somme versate.</p>
 
             <h2 class="legal-h2">6. Condizioni Meteomarine</h2>

@@ -260,7 +260,7 @@
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label small fw-semibold text-secondary mb-1">
-                                            <i class="bi bi-x-circle me-1"></i>Cancellazione gratuita
+                                            <i class="bi bi-shield-check me-1"></i>Garanzia cancellazione: rimborso fino a
                                         </label>
                                         <div class="input-group">
                                             <input type="number" name="cancellation_hours" min="0" max="168"
@@ -268,6 +268,7 @@
                                                    class="form-control" required>
                                             <span class="input-group-text">ore</span>
                                         </div>
+                                        <div class="form-text">Ore prima della partenza entro cui chi ha la Garanzia cancellazione riceve il rimborso (garanzia esclusa).</div>
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label small fw-semibold text-secondary mb-1">

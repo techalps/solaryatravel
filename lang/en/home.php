@@ -35,7 +35,8 @@ return [
         'crew_title' => 'Experienced crew',
         'crew_text' => 'Professional skippers with years of experience at sea.',
         'booking_title' => 'Secure booking',
-        'booking_text' => 'Protected online payment and free cancellation up to 24h before departure.',
+        'booking_text' => 'Protected online payment and clear cancellation terms.',
+        'cancellation_link' => 'Cancellation policy',
         'cta' => 'Book now',
     ],
 

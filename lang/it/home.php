@@ -36,7 +36,8 @@ return [
         'crew_title' => 'Equipaggio esperto',
         'crew_text' => 'Skipper professionali con anni di esperienza in mare.',
         'booking_title' => 'Prenotazione sicura',
-        'booking_text' => 'Pagamento online protetto e cancellazione gratuita fino a 24h prima.',
+        'booking_text' => 'Pagamento online protetto e condizioni di cancellazione chiare.',
+        'cancellation_link' => 'Politica di cancellazione',
         'cta' => 'Prenota ora',
     ],
 

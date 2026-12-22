@@ -95,7 +95,9 @@
                                         </div>
                                     @endif
                                     <div class="min-w-0">
-                                        <div class="fw-semibold text-dark">{{ $addon->name }}</div>
+                                        <div class="fw-semibold text-dark">{{ $addon->name }}
+                                            @if($addon->isCancellationGuarantee())<span class="badge bg-info-subtle text-info-emphasis ms-1"><i class="bi bi-shield-check me-1"></i>Garanzia</span>@endif
+                                        </div>
                                         @if($addon->description)
                                             <div class="small text-muted text-truncate" style="max-width:280px">
                                                 {{ Str::limit($addon->description, 60) }}

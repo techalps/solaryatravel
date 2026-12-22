@@ -161,25 +161,71 @@
                 @endif
             </div>
 
-            {{-- Extras --}}
+            {{-- Extras: quantità libera (fino ai passeggeri / al massimo dell'extra) --}}
             @if($this->addons->isNotEmpty())
+                @php $addonQty = $this->addonQuantities; @endphp
                 <div class="tg-tour-about-border-doted mb-15"></div>
                 <div class="tg-tour-about-extra mb-15">
                     <span class="tg-tour-about-sidebar-title mb-10 d-inline-block">{{ __('tours.booking.addons_title') }}</span>
                     <div class="tg-filter-list">
                         <ul class="list-unstyled mb-0">
                             @foreach($this->addons as $addon)
-                                @php $isActive = in_array($addon->id, $selectedAddons, true); @endphp
-                                <li wire:key="addon-{{ $addon->id }}">
-                                    <div class="checkbox d-flex align-items-center">
-                                        <input class="tg-checkbox" type="checkbox" id="addon-{{ $addon->id }}" wire:click="toggleAddon({{ $addon->id }})" @checked($isActive)>
-                                        <label for="addon-{{ $addon->id }}" class="tg-label ms-2 mb-0">{{ tdb($addon, 'name') }}</label>
-                                    </div>
-                                    <span class="quantity">€{{ number_format((float) $addon->price, 0, ',', '.') }}</span>
+                                @php
+                                    $qty = $addonQty[$addon->id] ?? 0;
+                                    $maxQty = $addon->maxQuantityFor($this->totalSelected);
+                                    $priceLabel = match ($addon->price_type) { 'per_person' => __('tours.booking.per_person'), 'per_unit' => __('tours.booking.per_unit'), default => __('tours.booking.per_booking') };
+                                @endphp
+                                <li wire:key="addon-{{ $addon->id }}" class="bk-addon-row">
+                                    @if($maxQty <= 1)
+                                        <div class="checkbox d-flex align-items-center">
+                                            <input class="tg-checkbox" type="checkbox" id="addon-{{ $addon->id }}" wire:click="toggleAddon({{ $addon->id }})" @checked($qty > 0)>
+                                            <label for="addon-{{ $addon->id }}" class="tg-label ms-2 mb-0">
+                                                {{ tdb($addon, 'name') }}
+                                                <small class="d-block text-muted">€{{ number_format((float) $addon->price, 2, ',', '.') }} {{ $priceLabel }}</small>
+                                            </label>
+                                        </div>
+                                    @else
+                                        <div class="bk-addon-name">
+                                            {{ tdb($addon, 'name') }}
+                                            <small class="d-block text-muted">€{{ number_format((float) $addon->price, 2, ',', '.') }} {{ $priceLabel }}</small>
+                                        </div>
+                                        <div class="bk-stepper">
+                                            <button type="button" wire:click="decrementAddon({{ $addon->id }})" @disabled($qty <= 0) aria-label="{{ __('tours.booking.decrease') }}">−</button>
+                                            <span class="qty">{{ $qty }}</span>
+                                            <button type="button" class="plus" wire:click="incrementAddon({{ $addon->id }})" @disabled($qty >= $maxQty) aria-label="{{ __('tours.booking.increase') }}">+</button>
+                                        </div>
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>
                     </div>
+                </div>
+            @endif
+
+            {{-- Garanzia cancellazione: facoltativa, ma vale per TUTTI i passeggeri --}}
+            @if($guarantee = $this->guaranteeAddon)
+                @php
+                    $guaranteeLine = collect($this->pricing['addon_lines'] ?? [])->firstWhere('is_guarantee', true);
+                    $guaranteeOn = $guaranteeLine !== null;
+                    $guaranteeCount = $guaranteeLine['quantity'] ?? (int) ($this->pricing['counting_seats'] ?? $this->totalSelected);
+                @endphp
+                <div class="tg-tour-about-border-doted mb-15"></div>
+                <div class="bk-guarantee mb-15 {{ $guaranteeOn ? 'is-on' : '' }}">
+                    <div class="checkbox d-flex align-items-start">
+                        <input class="tg-checkbox mt-1" type="checkbox" id="addon-guarantee" wire:click="toggleGuarantee" @checked($guaranteeOn)>
+                        <label for="addon-guarantee" class="tg-label ms-2 mb-0">
+                            <strong><i class="fa-solid fa-shield-halved me-1"></i>{{ __('tours.booking.guarantee_label') }}</strong>
+                            <small class="d-block">{{ __('tours.booking.guarantee_price', [
+                                'price' => '€'.number_format((float) $guarantee->price, 2, ',', '.'),
+                                'count' => $guaranteeCount,
+                                'total' => '€'.number_format((float) $guarantee->price * $guaranteeCount, 2, ',', '.'),
+                            ]) }}</small>
+                        </label>
+                    </div>
+                    <p class="small text-muted mb-0 mt-1">
+                        {{ __('tours.booking.guarantee_hint', ['hours' => \App\Support\Settings::guaranteeHours()]) }}
+                        <a href="{{ route('terms') }}#cancellazione" target="_blank" rel="noopener">{{ __('tours.booking.cancellation_policy_link') }}</a>
+                    </p>
                 </div>
             @endif
 
@@ -193,12 +239,13 @@
                             <span>€{{ number_format($line['line_total'], 2, ',', '.') }}</span>
                         </div>
                     @endforeach
-                    @if(($this->pricing['addons_total'] ?? 0) > 0)
+                    @foreach($this->pricing['addon_lines'] ?? [] as $line)
+                        @php $lineAddon = $line['is_guarantee'] ? $this->guaranteeAddon : $this->addons->firstWhere('id', $line['addon_id']); @endphp
                         <div class="bk-summary-line">
-                            <span>{{ __('tours.booking.extras') }}</span>
-                            <span>€{{ number_format($this->pricing['addons_total'], 2, ',', '.') }}</span>
+                            <span>{{ $lineAddon ? tdb($lineAddon, 'name') : $line['name'] }} × {{ $line['quantity'] }}</span>
+                            <span>€{{ number_format($line['total_price'], 2, ',', '.') }}</span>
                         </div>
-                    @endif
+                    @endforeach
                     @if(($this->pricing['discount_amount'] ?? 0) > 0)
                         <div class="bk-summary-line discount">
                             <span><i class="fa-solid fa-tag me-1"></i>{{ __('tours.booking.discount') }}</span>
@@ -582,6 +629,11 @@
         /* Modale documenti legali */
         .bk-legal-overlay { position: fixed; inset: 0; background: rgba(14,27,51,.55); display: flex; align-items: center; justify-content: center; z-index: 1090; padding: 1rem; }
         .bk-legal-overlay[hidden] { display: none; }
+        .bk-addon-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .bk-addon-row + .bk-addon-row { margin-top: 8px; }
+        .bk-addon-name { line-height: 1.25; }
+        .bk-guarantee { border: 1px solid rgba(2,132,199,.25); background: rgba(2,132,199,.05); border-radius: 12px; padding: 10px 12px; }
+        .bk-guarantee.is-on { border-color: rgba(22,163,74,.45); background: rgba(22,163,74,.06); }
         .bk-legal-modal { background: #fff; border-radius: 18px; max-width: 760px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }
         .bk-legal-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid #eef0f3; }
         .bk-legal-head h5 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #0E1B33; }

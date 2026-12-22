@@ -196,7 +196,7 @@
                                 </span>
                                 <div class="tg-chose-list-content">
                                     <h4 class="tg-chose-list-title mb-5">{{ __('home.plan.booking_title') }}</h4>
-                                    <p>{{ __('home.plan.booking_text') }}</p>
+                                    <p>{{ __('home.plan.booking_text') }} <a href="{{ route('terms') }}#cancellazione">{{ __('home.plan.cancellation_link') }}</a></p>
                                 </div>
                             </div>
                             <div class="tg-chose-btn wow fadeInUp">

@@ -110,7 +110,13 @@ class BookingForm extends Component
         return \App\Support\Settings::depositAvailableFor($this->departureAt);
     }
 
-    /** @var array<int> addon ids selezionati */
+    /**
+     * Extra scelti: mappa addon_id => quantità. La Garanzia cancellazione sta
+     * qui come gli altri, ma la sua quantità è sempre "tutti i passeggeri"
+     * (la impone PricingService::normalizeAddonSelection).
+     *
+     * @var array<int, int>
+     */
     public array $selectedAddons = [];
 
     public string $discountCode = '';
@@ -411,10 +417,33 @@ class BookingForm extends Component
         return $out;
     }
 
+    /** Extra normali selezionabili (la Garanzia cancellazione è a parte). */
     #[Computed]
     public function addons(): Collection
     {
-        return Addon::active()->ordered()->get();
+        return Addon::active()->standard()->ordered()->get();
+    }
+
+    /** Garanzia cancellazione, se attiva. */
+    #[Computed]
+    public function guaranteeAddon(): ?Addon
+    {
+        return Addon::activeGuarantee();
+    }
+
+    /**
+     * Quantità effettive degli extra (addon_id => quantità), cioè quelle già
+     * limitate ai passeggeri e al massimo dell'extra: sono quelle mostrate.
+     *
+     * @return array<int, int>
+     */
+    #[Computed]
+    public function addonQuantities(): array
+    {
+        return collect($this->pricing['addon_lines'] ?? [])
+            ->pluck('quantity', 'addon_id')
+            ->map(fn ($q) => (int) $q)
+            ->all();
     }
 
     #[Computed]
@@ -673,11 +702,58 @@ class BookingForm extends Component
 
     public function toggleAddon(int $addonId): void
     {
-        if (in_array($addonId, $this->selectedAddons, true)) {
-            $this->selectedAddons = array_values(array_diff($this->selectedAddons, [$addonId]));
+        if (($this->addonQuantities[$addonId] ?? 0) > 0) {
+            unset($this->selectedAddons[$addonId]);
         } else {
-            $this->selectedAddons[] = $addonId;
+            $this->selectedAddons[$addonId] = 1;
         }
+        $this->forgetPricing();
+    }
+
+    public function incrementAddon(int $addonId): void
+    {
+        $addon = $this->addons->firstWhere('id', $addonId);
+        if (! $addon) {
+            return;
+        }
+        $current = $this->addonQuantities[$addonId] ?? 0;
+        $this->selectedAddons[$addonId] = min($current + 1, $addon->maxQuantityFor($this->totalSelected));
+        $this->forgetPricing();
+    }
+
+    public function decrementAddon(int $addonId): void
+    {
+        $current = $this->addonQuantities[$addonId] ?? 0;
+        if ($current <= 1) {
+            unset($this->selectedAddons[$addonId]);
+        } else {
+            $this->selectedAddons[$addonId] = $current - 1;
+        }
+        $this->forgetPricing();
+    }
+
+    /** Garanzia cancellazione: sì/no, vale sempre per tutti i passeggeri. */
+    public function toggleGuarantee(): void
+    {
+        $guarantee = $this->guaranteeAddon;
+        if (! $guarantee) {
+            return;
+        }
+        if (isset($this->selectedAddons[$guarantee->id])) {
+            unset($this->selectedAddons[$guarantee->id]);
+        } else {
+            $this->selectedAddons[$guarantee->id] = 1;
+        }
+        $this->forgetPricing();
+    }
+
+    /**
+     * Le proprietà calcolate restano in cache per tutta la richiesta: dopo aver
+     * cambiato gli extra vanno ricalcolate, altrimenti il riepilogo è vecchio.
+     */
+    private function forgetPricing(): void
+    {
+        unset($this->pricing, $this->addonQuantities);
     }
 
     // ===== Discount =====

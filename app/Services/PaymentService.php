@@ -404,7 +404,13 @@ class PaymentService
      * nelle Impostazioni (fasce in giorni). La percentuale si applica all'importo
      * EFFETTIVAMENTE VERSATO dal cliente (amount_paid), non al totale.
      *
-     * Ritorna: refundable, percentage, amount (rimborso), penalty (trattenuto),
+     * Garanzia cancellazione: il suo importo non è mai rimborsabile e resta
+     * fuori dalla base; se il cliente l'ha presa e annulla almeno
+     * Settings::guaranteeHours() ore prima della partenza, il resto torna al
+     * 100%, altrimenti valgono le penali normali.
+     *
+     * Ritorna: refundable, percentage, amount (rimborso), penalty (penale,
+     * garanzia esclusa), guarantee (garanzia trattenuta), guarantee_applied,
      * paid (versato), days_until (giorni alla partenza), reason.
      */
     public function calculateRefundAmount(Booking $booking): array
@@ -416,6 +422,8 @@ class PaymentService
                 'refundable' => false,
                 'amount' => 0.0,
                 'penalty' => 0.0,
+                'guarantee' => 0.0,
+                'guarantee_applied' => false,
                 'paid' => 0.0,
                 'percentage' => 0,
                 'days_until' => null,
@@ -423,44 +431,71 @@ class PaymentService
             ];
         }
 
-        // Giorni interi mancanti alla partenza (negativo se già passata).
-        $daysUntil = (int) floor(now()->startOfDay()->diffInDays(
-            \Illuminate\Support\Carbon::parse($booking->booking_date)->startOfDay(),
-            false
-        ));
+        $daysUntil = $this->daysUntilDeparture($booking);
+        $refundPercentage = $this->refundPercentageFor($booking);
+        $guaranteeApplied = $this->guaranteeCoversCancellation($booking);
 
-        $policy = Settings::cancellationPolicy(); // fasce ordinate desc per giorni
-        $refundPercentage = 0;
-        foreach ($policy as $tier) {
-            if ($daysUntil >= $tier['days']) {
-                $refundPercentage = (int) $tier['refund'];
-                break;
-            }
+        $guarantee = round(min($booking->cancellationGuaranteeAmount(), $paid), 2);
+        $base = round($paid - $guarantee, 2);
+
+        $refundAmount = round($base * $refundPercentage / 100, 2);
+        $penalty = round($base - $refundAmount, 2);
+
+        $reason = "Cancellazione a {$daysUntil} giorni dalla partenza · rimborso {$refundPercentage}%";
+        if ($guarantee > 0) {
+            $reason .= $guaranteeApplied
+                ? ' (Garanzia cancellazione)'
+                : ' (Garanzia cancellazione presente ma oltre il limite di '.Settings::guaranteeHours().' ore)';
         }
 
-        $refundAmount = round($paid * $refundPercentage / 100, 2);
-        $penalty = round($paid - $refundAmount, 2);
-
         return [
-            'refundable' => $refundPercentage > 0,
+            'refundable' => $refundAmount > 0,
             'amount' => $refundAmount,
             'penalty' => $penalty,
+            'guarantee' => $guarantee,
+            'guarantee_applied' => $guaranteeApplied,
             'paid' => round($paid, 2),
             'percentage' => $refundPercentage,
             'days_until' => $daysUntil,
-            'reason' => "Cancellazione a {$daysUntil} giorni dalla partenza · rimborso {$refundPercentage}%",
+            'reason' => $reason,
         ];
     }
 
-    /**
-     * Percentuale di rimborso prevista dalla policy in base ai giorni alla partenza.
-     */
-    public function refundPercentageFor(Booking $booking): int
+    /** Giorni interi mancanti alla partenza (negativo se già passata). */
+    private function daysUntilDeparture(Booking $booking): int
     {
-        $daysUntil = (int) floor(now()->startOfDay()->diffInDays(
+        return (int) floor(now()->startOfDay()->diffInDays(
             \Illuminate\Support\Carbon::parse($booking->booking_date)->startOfDay(),
             false
         ));
+    }
+
+    /**
+     * La Garanzia cancellazione copre questo annullamento: la prenotazione ce
+     * l'ha e mancano almeno Settings::guaranteeHours() ore alla partenza.
+     */
+    public function guaranteeCoversCancellation(Booking $booking): bool
+    {
+        if (! $booking->hasCancellationGuarantee()) {
+            return false;
+        }
+        $startsAt = $booking->departureStartsAt();
+
+        return $startsAt !== null
+            && now()->diffInMinutes($startsAt, false) >= Settings::guaranteeHours() * 60;
+    }
+
+    /**
+     * Percentuale di rimborso prevista: 100% se la Garanzia cancellazione copre
+     * l'annullamento, altrimenti la policy in base ai giorni alla partenza.
+     */
+    public function refundPercentageFor(Booking $booking): int
+    {
+        if ($this->guaranteeCoversCancellation($booking)) {
+            return 100;
+        }
+
+        $daysUntil = $this->daysUntilDeparture($booking);
         foreach (Settings::cancellationPolicy() as $tier) {
             if ($daysUntil >= $tier['days']) {
                 return (int) $tier['refund'];
@@ -478,10 +513,7 @@ class PaymentService
     public function refundForRemovedAmount(Booking $booking, float $base): array
     {
         $base = round(max(0, $base), 2);
-        $daysUntil = (int) floor(now()->startOfDay()->diffInDays(
-            \Illuminate\Support\Carbon::parse($booking->booking_date)->startOfDay(),
-            false
-        ));
+        $daysUntil = $this->daysUntilDeparture($booking);
         $pct = $this->refundPercentageFor($booking);
         $amount = round($base * $pct / 100, 2);
 

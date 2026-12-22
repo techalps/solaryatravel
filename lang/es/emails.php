@@ -95,6 +95,7 @@ return [
         'amount_paid' => 'Importe abonado',
         'refund' => 'Reembolso (:percentage %)',
         'penalty' => 'Penalización retenida',
+        'guarantee' => 'Garantía de cancelación (no reembolsable)',
     ],
 
     'refunded' => [

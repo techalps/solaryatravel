@@ -68,6 +68,18 @@ class Settings
         ];
     }
 
+    /**
+     * Garanzia cancellazione: fino a quante ore prima della partenza il cliente
+     * che l'ha acquistata riceve il rimborso di quanto pagato (garanzia
+     * esclusa). Riusa l'impostazione "cancellation_hours". Default 24.
+     */
+    public static function guaranteeHours(): int
+    {
+        $v = self::get('cancellation_hours', 24);
+
+        return is_numeric($v) ? max(0, (int) $v) : 24;
+    }
+
     public static function depositEnabled(): bool
     {
         return (bool) self::get('deposit_enabled', false);

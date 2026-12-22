@@ -1345,7 +1345,11 @@ class BookingController extends Controller
 
         $reason = $request->filled('reason') ? $request->input('reason') : 'Modifica prenotazione (rimozione partecipanti/extra)';
         $mode = $validated['refund_mode'] ?? 'penalty';
-        $calc = $this->paymentService->refundForRemovedAmount($booking, $removedAmount);
+        // La Garanzia cancellazione non è rimborsabile: fuori dalla base della penale.
+        $guaranteeRemoved = (float) $addons
+            ->filter(fn ($a) => $a->addon()->withTrashed()->first()?->isCancellationGuarantee())
+            ->sum(fn ($a) => (float) $a->total_price);
+        $calc = $this->paymentService->refundForRemovedAmount($booking, $removedAmount - $guaranteeRemoved);
 
         $refundAmount = match ($mode) {
             'full'   => $removedAmount,

@@ -1,6 +1,16 @@
 {{-- Shared addon form. Uses $addon (model or null) --}}
 @php $a = $addon ?? null; @endphp
 
+@if($a?->isCancellationGuarantee())
+    <div class="alert alert-info border-0 rounded-3 small">
+        <i class="bi bi-shield-check me-1"></i>
+        <strong>Questa è la Garanzia cancellazione.</strong> Il cliente la sceglie con una spunta e vale sempre per tutti
+        i passeggeri: tipo prezzo e quantità massima qui non contano. Non è rimborsabile; chi la prende ha il rimborso del
+        resto se annulla almeno {{ \App\Support\Settings::guaranteeHours() }} ore prima della partenza (ore modificabili in Impostazioni).
+        Attivala o disattivala con l'interruttore "Attivo".
+    </div>
+@endif
+
 <div class="row g-3">
     <div class="col-lg-8">
         {{-- Basic info --}}
@@ -117,7 +127,7 @@
                                    placeholder="Illimitata"
                                    class="form-control">
                         </div>
-                        <div class="form-text small">Lascia vuoto per quantità illimitata.</div>
+                        <div class="form-text small">Quante unità può scegliere il cliente. Vuoto: <strong>per persona</strong> fino al numero di passeggeri, <strong>per unità</strong> fino a {{ \App\Models\Addon::DEFAULT_MAX_UNITS }}, <strong>per prenotazione</strong> 1. Per gli extra a persona non si superano mai i passeggeri.</div>
                     </div>
 
                     <div class="col-md-6">

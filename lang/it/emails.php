@@ -121,6 +121,7 @@ return [
         'amount_paid' => 'Importo versato',
         'refund' => 'Rimborso (:percentage%)',
         'penalty' => 'Penale trattenuta',
+        'guarantee' => 'Garanzia cancellazione (non rimborsabile)',
     ],
 
     /* ---------- Rimborso ---------- */

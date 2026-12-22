@@ -35,7 +35,8 @@ return [
         'crew_title' => 'Équipage expérimenté',
         'crew_text' => 'Des skippers professionnels avec des années d\'expérience en mer.',
         'booking_title' => 'Réservation sécurisée',
-        'booking_text' => 'Paiement en ligne protégé et annulation gratuite jusqu\'à 24 h avant le départ.',
+        'booking_text' => 'Paiement en ligne protégé et conditions d\'annulation claires.',
+        'cancellation_link' => 'Conditions d\'annulation',
         'cta' => 'Réserver',
     ],
 

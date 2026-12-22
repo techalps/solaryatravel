@@ -13,6 +13,16 @@ class Addon extends Model
     use HasFactory, HasUuids, SoftDeletes;
     use Concerns\HasTranslations;
 
+    /** Extra normale: il cliente sceglie la quantità. */
+    public const KIND_STANDARD = 'standard';
+
+    /**
+     * Garanzia cancellazione: vale sempre per TUTTI i passeggeri (quantità non
+     * modificabile), non è rimborsabile e consente il rimborso del resto fino a
+     * N ore prima della partenza (Settings::guaranteeHours()).
+     */
+    public const KIND_CANCELLATION_GUARANTEE = 'cancellation_guarantee';
+
     protected $fillable = [
         'translations',
         'uuid',
@@ -21,6 +31,7 @@ class Addon extends Model
         'description',
         'price',
         'price_type',
+        'kind',
         'max_quantity',
         'is_active',
         'requires_advance_booking',
@@ -78,6 +89,44 @@ class Addon extends Model
         return $query->orderBy('sort_order');
     }
 
+    /** Solo gli extra normali (esclude la Garanzia cancellazione). */
+    public function scopeStandard($query)
+    {
+        return $query->where('kind', self::KIND_STANDARD);
+    }
+
+    public function isCancellationGuarantee(): bool
+    {
+        return $this->kind === self::KIND_CANCELLATION_GUARANTEE;
+    }
+
+    /** La Garanzia cancellazione, se attiva. */
+    public static function activeGuarantee(): ?self
+    {
+        return self::active()->where('kind', self::KIND_CANCELLATION_GUARANTEE)->first();
+    }
+
+    /** Tetto di default per gli extra "per unità" senza quantità massima. */
+    public const DEFAULT_MAX_UNITS = 10;
+
+    /**
+     * Quantità massima selezionabile per una prenotazione con $persons
+     * passeggeri:
+     * - a persona: non più dei passeggeri (e del max_quantity se impostato);
+     * - per unità: max_quantity, o DEFAULT_MAX_UNITS se vuoto;
+     * - a prenotazione: max_quantity, o 1 se vuoto (es. fotografo).
+     */
+    public function maxQuantityFor(int $persons): int
+    {
+        $own = ($this->max_quantity !== null && (int) $this->max_quantity > 0) ? (int) $this->max_quantity : null;
+
+        return match ($this->price_type) {
+            'per_person' => $own !== null ? min(max(0, $persons), $own) : max(0, $persons),
+            'per_unit' => $own ?? self::DEFAULT_MAX_UNITS,
+            default => $own ?? 1,
+        };
+    }
+
     // Helpers
     public function calculatePrice(int $quantity, int $persons = 1, int $days = 1): float
     {
@@ -94,6 +143,7 @@ class Addon extends Model
         return match($this->price_type) {
             'per_booking' => 'per prenotazione',
             'per_person' => 'per persona',
+            'per_unit' => 'per unità',
             'per_day' => 'per giorno',
             default => '',
         };

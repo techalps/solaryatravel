@@ -35,7 +35,8 @@ return [
         'crew_title' => 'Erfahrene Crew',
         'crew_text' => 'Professionelle Skipper mit langjähriger Erfahrung auf See.',
         'booking_title' => 'Sichere Buchung',
-        'booking_text' => 'Geschützte Online-Zahlung und kostenlose Stornierung bis 24 Stunden vor Abfahrt.',
+        'booking_text' => 'Geschützte Online-Zahlung und klare Stornobedingungen.',
+        'cancellation_link' => 'Stornobedingungen',
         'cta' => 'Jetzt buchen',
     ],
 

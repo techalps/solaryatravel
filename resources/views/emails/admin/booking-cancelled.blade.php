@@ -30,6 +30,7 @@
                                     Versato € {{ number_format((float) $refundCalc['paid'], 2, ',', '.') }} ·
                                     Rimborso {{ $refundCalc['percentage'] }}% = <strong>€ {{ number_format((float) $refundCalc['amount'], 2, ',', '.') }}</strong>
                                     @if(($refundCalc['penalty'] ?? 0) > 0) · Penale € {{ number_format((float) $refundCalc['penalty'], 2, ',', '.') }}@endif
+                                    @if(($refundCalc['guarantee'] ?? 0) > 0) · Garanzia cancellazione € {{ number_format((float) $refundCalc['guarantee'], 2, ',', '.') }} (non rimborsabile{{ ($refundCalc['guarantee_applied'] ?? false) ? '' : ', annullata oltre il limite' }})@endif
                                 </p>
                                 @if(!empty($refundResult) && ($refundResult['manual'] ?? false) && ($refundResult['amount'] ?? 0) > 0)
                                     <p style="margin:10px 0 0;padding:10px 12px;background:#fffbeb;border-left:4px solid #f59e0b;font-size:13px;color:#92400e;">

@@ -810,7 +810,14 @@
                             <label class="d-flex align-items-start gap-2">
                                 <input type="radio" name="refund_mode" value="penalty" class="form-check-input mt-1" checked>
                                 <span class="small">Applica penale ({{ $refundCalc['percentage'] }}%) → rimborsa <strong>€ {{ number_format((float) $refundCalc['amount'], 2, ',', '.') }}</strong>
-                                    <span class="text-muted d-block">{{ $refundCalc['days_until'] }} giorni alla partenza</span></span>
+                                    <span class="text-muted d-block">{{ $refundCalc['days_until'] }} giorni alla partenza</span>
+                                    @if(($refundCalc['guarantee'] ?? 0) > 0)
+                                        <span class="d-block {{ ($refundCalc['guarantee_applied'] ?? false) ? 'text-success' : 'text-warning' }}">
+                                            <i class="bi bi-shield-check me-1"></i>Garanzia cancellazione (€ {{ number_format((float) $refundCalc['guarantee'], 2, ',', '.') }}, non rimborsabile):
+                                            {{ ($refundCalc['guarantee_applied'] ?? false) ? 'copre l\'annullamento' : 'oltre il limite di '.\App\Support\Settings::guaranteeHours().' ore, valgono le penali' }}
+                                        </span>
+                                    @endif
+                                </span>
                             </label>
                             <label class="d-flex align-items-start gap-2">
                                 <input type="radio" name="refund_mode" value="full" class="form-check-input mt-1">

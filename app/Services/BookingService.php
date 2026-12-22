@@ -296,21 +296,9 @@ class BookingService
                 $this->markComplimentarySeats($booking, $complimentarySeats);
             }
 
-            // Addons
-            if (!empty($data['addons'])) {
-                foreach ($data['addons'] as $addonId) {
-                    $addon = \App\Models\Addon::find($addonId);
-                    if ($addon) {
-                        $totalPrice = (float) $addon->calculatePrice($countingSeats, max(0.5, ($tour->duration_hours ?? 0) / 8));
-                        $booking->addons()->create([
-                            'addon_id' => $addonId,
-                            'quantity' => $addon->price_type === 'per_person' ? $countingSeats : 1,
-                            'unit_price' => $addon->price,
-                            'total_price' => $totalPrice,
-                        ]);
-                    }
-                }
-            }
+            // Extra: le righe sono quelle già calcolate dal pricing (stesse
+            // quantità e importi del riepilogo mostrato al cliente).
+            $this->storeAddonLines($booking, $pricing['addon_lines'] ?? []);
 
             // Aggiorna utilizzo discount code
             if ($pricing['discount_code_id']) {
@@ -328,6 +316,23 @@ class BookingService
 
             return $booking->fresh(['seatRecords.catamaran', 'tour', 'departure']);
         });
+    }
+
+    /**
+     * Salva le righe extra calcolate da PricingService::addonLines().
+     *
+     * @param  list<array{addon_id:int, quantity:int, unit_price:float, total_price:float}>  $lines
+     */
+    protected function storeAddonLines(Booking $booking, array $lines): void
+    {
+        foreach ($lines as $line) {
+            $booking->addons()->create([
+                'addon_id' => $line['addon_id'],
+                'quantity' => $line['quantity'],
+                'unit_price' => $line['unit_price'],
+                'total_price' => $line['total_price'],
+            ]);
+        }
     }
 
     /**
@@ -409,20 +414,7 @@ class BookingService
 
         $this->createSeats($booking, $bracketCounts, $assignment, $data['guests'] ?? [], $complimentarySeats);
 
-        if (!empty($data['addons'])) {
-            foreach ($data['addons'] as $addonId) {
-                $addon = \App\Models\Addon::find($addonId);
-                if ($addon) {
-                    $totalPrice = (float) $addon->calculatePrice($countingSeats, max(0.5, ($tour->duration_hours ?? 0) / 8));
-                    $booking->addons()->create([
-                        'addon_id' => $addonId,
-                        'quantity' => $addon->price_type === 'per_person' ? $countingSeats : 1,
-                        'unit_price' => $addon->price,
-                        'total_price' => $totalPrice,
-                    ]);
-                }
-            }
-        }
+        $this->storeAddonLines($booking, $pricing['addon_lines'] ?? []);
 
         if ($pricing['discount_code_id']) {
             DiscountCode::find($pricing['discount_code_id'])?->increment('times_used');

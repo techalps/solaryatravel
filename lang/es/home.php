@@ -35,7 +35,8 @@ return [
         'crew_title' => 'Tripulación experta',
         'crew_text' => 'Patrones profesionales con años de experiencia en el mar.',
         'booking_title' => 'Reserva segura',
-        'booking_text' => 'Pago online protegido y cancelación gratuita hasta 24 h antes de la salida.',
+        'booking_text' => 'Pago online protegido y condiciones de cancelación claras.',
+        'cancellation_link' => 'Política de cancelación',
         'cta' => 'Reservar ahora',
     ],
 

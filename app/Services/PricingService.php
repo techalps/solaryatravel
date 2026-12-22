@@ -83,17 +83,17 @@ class PricingService
         [$basePrice, $bracketDetails, $complimentarySeats, $complimentaryAmount]
             = $this->applyComplimentarySeats($basePrice, $bracketDetails, $totalSeats, $complimentarySeats);
 
-        // Extra: se l'omaggio li include, si pagano solo per i posti non omaggio.
-        $payingSeatsForAddons = $complimentaryIncludesAddons
-            ? max(0, $countingSeats - $complimentarySeats)
-            : $countingSeats;
-
-        $addonsTotal = $this->calculateAddonsTotal($addonIds, $payingSeatsForAddons, $tour->duration_hours ?? 0);
+        // Extra (quantità scelte + Garanzia cancellazione). Se l'omaggio li
+        // include, si pagano solo per i posti non omaggio (vedi addonLines).
+        $addonLines = $this->addonLines($addonIds, $totalSeats, $countingSeats, $complimentarySeats, $complimentaryIncludesAddons);
+        $addonsTotal = (float) array_sum(array_column($addonLines, 'total_price'));
+        // La garanzia è un importo fisso: i codici sconto non la riducono.
+        $guaranteeTotal = $this->guaranteeTotal($addonLines);
 
         $discountAmount = 0.0;
         $discountCodeId = null;
         if ($discountCode) {
-            $applied = $this->validateAndApplyDiscount($discountCode, $basePrice + $addonsTotal);
+            $applied = $this->validateAndApplyDiscount($discountCode, max(0, $basePrice + $addonsTotal - $guaranteeTotal));
             if ($applied) {
                 $discountAmount = $applied['amount'];
                 $discountCodeId = $applied['id'];
@@ -104,7 +104,7 @@ class PricingService
         // codice sconto, così i due non insistono sulla stessa base.
         $discountAmount += $this->resolveManualDiscount(
             $manualDiscount ?? null,
-            max(0, $basePrice + $addonsTotal - $discountAmount)
+            max(0, $basePrice + $addonsTotal - $guaranteeTotal - $discountAmount)
         );
 
         $subtotal = max(0, $basePrice + $addonsTotal - $discountAmount);
@@ -115,6 +115,8 @@ class PricingService
         return [
             'base_price' => round($basePrice, 2),
             'addons_total' => round($addonsTotal, 2),
+            'addon_lines' => $addonLines,
+            'guarantee_total' => round($guaranteeTotal, 2),
             'discount_amount' => round($discountAmount, 2),
             'discount_code_id' => $discountCodeId,
             'subtotal' => round($subtotal, 2),
@@ -157,17 +159,123 @@ class PricingService
         return round(min($amount, $base), 2);
     }
 
-    protected function calculateAddonsTotal(array $addonIds, int $seats, float $hours): float
+    /**
+     * Normalizza la selezione degli extra in una mappa addon_id => quantità.
+     *
+     * Accetta sia la mappa id => quantità (form attuale) sia la vecchia lista
+     * di id ([3, 5]): in quel caso gli extra a persona valgono per tutti i
+     * passeggeri e gli altri 1, come prima delle quantità.
+     *
+     * Restano solo gli extra ATTIVI; la quantità è limitata da
+     * Addon::maxQuantityFor(). La Garanzia cancellazione, se scelta, vale
+     * sempre per tutti i $guaranteePersons passeggeri.
+     *
+     * @return array<int, int>
+     */
+    public function normalizeAddonSelection(array $input, int $persons, ?int $guaranteePersons = null): array
     {
-        $total = 0.0;
-        foreach ($addonIds as $addonId) {
-            $addon = Addon::find($addonId);
-            if ($addon && $addon->is_active) {
-                // quantity=1 (1 selezione per extra), persons=$seats per il calcolo per_person
-                $total += (float) $addon->calculatePrice(1, $seats);
+        $guaranteePersons ??= $persons;
+
+        $requested = [];
+        if (array_is_list($input)) {
+            foreach ($input as $id) {
+                if (is_numeric($id)) {
+                    $requested[(int) $id] = null; // quantità di default
+                }
+            }
+        } else {
+            foreach ($input as $id => $qty) {
+                if (is_numeric($id) && is_numeric($qty) && (int) $qty > 0) {
+                    $requested[(int) $id] = (int) $qty;
+                }
             }
         }
-        return $total;
+
+        if ($requested === []) {
+            return [];
+        }
+
+        $addons = Addon::active()->whereIn('id', array_keys($requested))->get()->keyBy('id');
+
+        $out = [];
+        foreach ($requested as $id => $qty) {
+            $addon = $addons->get($id);
+            if (! $addon) {
+                continue;
+            }
+            if ($addon->isCancellationGuarantee()) {
+                $qty = $guaranteePersons;
+            } else {
+                $max = $addon->maxQuantityFor($persons);
+                $qty = $qty === null
+                    ? ($addon->price_type === 'per_person' ? $max : min(1, $max))
+                    : min($qty, $max);
+            }
+            if ($qty > 0) {
+                $out[$id] = $qty;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Righe extra con quantità e importi: sono quelle che finiscono in
+     * booking_addons, così riepilogo, totale e storico coincidono.
+     *
+     * Il prezzo è sempre unitario × quantità (la quantità di un extra a
+     * persona è il numero di persone che lo prendono). Con l'omaggio che
+     * include gli extra si pagano solo le quantità eccedenti i posti omaggio;
+     * gli extra a prenotazione diventano gratuiti solo se tutti i posti sono
+     * omaggio.
+     *
+     * @return list<array{addon_id:int, name:string, kind:string, price_type:string, is_guarantee:bool, quantity:int, unit_price:float, total_price:float}>
+     */
+    public function addonLines(
+        array $selection,
+        int $persons,
+        int $countingSeats,
+        int $complimentarySeats = 0,
+        bool $complimentaryIncludesAddons = false
+    ): array {
+        $selection = $this->normalizeAddonSelection($selection, $persons, $countingSeats);
+        if ($selection === []) {
+            return [];
+        }
+
+        $addons = Addon::whereIn('id', array_keys($selection))->get()->keyBy('id');
+        $freeQty = $complimentaryIncludesAddons ? max(0, $complimentarySeats) : 0;
+        $allFree = $complimentaryIncludesAddons && $complimentarySeats > 0 && $complimentarySeats >= $countingSeats;
+
+        $lines = [];
+        foreach ($selection as $id => $qty) {
+            $addon = $addons->get($id);
+            if (! $addon) {
+                continue;
+            }
+            $unit = (float) $addon->price;
+            $perPerson = $addon->price_type === 'per_person' || $addon->isCancellationGuarantee();
+            $charged = $perPerson ? max(0, $qty - $freeQty) : ($allFree ? 0 : $qty);
+
+            $lines[] = [
+                'addon_id' => (int) $addon->id,
+                'name' => (string) $addon->name,
+                'kind' => (string) ($addon->kind ?? Addon::KIND_STANDARD),
+                'price_type' => (string) $addon->price_type,
+                'is_guarantee' => $addon->isCancellationGuarantee(),
+                'quantity' => (int) $qty,
+                'unit_price' => round($unit, 2),
+                'total_price' => round($unit * $charged, 2),
+            ];
+        }
+
+        return $lines;
+    }
+
+    /** Importo della Garanzia cancellazione dentro le righe extra. */
+    public function guaranteeTotal(array $addonLines): float
+    {
+        return round((float) collect($addonLines)->where('is_guarantee', true)->sum('total_price'), 2);
     }
 
     protected function validateAndApplyDiscount(string $code, float $amount): ?array
@@ -293,16 +401,17 @@ class PricingService
         [$basePrice, $bracketDetails, $complimentarySeats, $complimentaryAmount]
             = $this->applyComplimentarySeats($basePrice, $bracketDetails, $totalSeats, $complimentarySeats);
 
-        $payingSeatsForAddons = $complimentaryIncludesAddons
-            ? max(0, $countingSeats - $complimentarySeats)
-            : $countingSeats;
-
-        $addonsTotal = $this->calculateAddonsTotal($addonIds, $payingSeatsForAddons, $tour->duration_hours ?? 0);
+        // Extra (quantità scelte + Garanzia cancellazione). Se l'omaggio li
+        // include, si pagano solo per i posti non omaggio (vedi addonLines).
+        $addonLines = $this->addonLines($addonIds, $totalSeats, $countingSeats, $complimentarySeats, $complimentaryIncludesAddons);
+        $addonsTotal = (float) array_sum(array_column($addonLines, 'total_price'));
+        // La garanzia è un importo fisso: i codici sconto non la riducono.
+        $guaranteeTotal = $this->guaranteeTotal($addonLines);
 
         $discountAmount = 0.0;
         $discountCodeId = null;
         if ($discountCode) {
-            $applied = $this->validateAndApplyDiscount($discountCode, $basePrice + $addonsTotal);
+            $applied = $this->validateAndApplyDiscount($discountCode, max(0, $basePrice + $addonsTotal - $guaranteeTotal));
             if ($applied) {
                 $discountAmount = $applied['amount'];
                 $discountCodeId = $applied['id'];
@@ -313,7 +422,7 @@ class PricingService
         // codice sconto, così i due non insistono sulla stessa base.
         $discountAmount += $this->resolveManualDiscount(
             $manualDiscount ?? null,
-            max(0, $basePrice + $addonsTotal - $discountAmount)
+            max(0, $basePrice + $addonsTotal - $guaranteeTotal - $discountAmount)
         );
 
         $subtotal = max(0, $basePrice + $addonsTotal - $discountAmount);
@@ -324,6 +433,8 @@ class PricingService
         return [
             'base_price' => round($basePrice, 2),
             'addons_total' => round($addonsTotal, 2),
+            'addon_lines' => $addonLines,
+            'guarantee_total' => round($guaranteeTotal, 2),
             'discount_amount' => round($discountAmount, 2),
             'discount_code_id' => $discountCodeId,
             'subtotal' => round($subtotal, 2),
@@ -418,12 +529,14 @@ class PricingService
         // Il prezzo è il totale "secco" della prenotazione.
         $basePrice = $totalPrice;
 
-        $addonsTotal = $this->calculateAddonsTotal($addonIds, $countingSeats, $tour->duration_hours ?? 0);
+        $addonLines = $this->addonLines($addonIds, $countingSeats, $countingSeats, 0, false);
+        $addonsTotal = (float) array_sum(array_column($addonLines, 'total_price'));
+        $guaranteeTotal = $this->guaranteeTotal($addonLines);
 
         $discountAmount = 0.0;
         $discountCodeId = null;
         if ($discountCode) {
-            $applied = $this->validateAndApplyDiscount($discountCode, $basePrice + $addonsTotal);
+            $applied = $this->validateAndApplyDiscount($discountCode, max(0, $basePrice + $addonsTotal - $guaranteeTotal));
             if ($applied) {
                 $discountAmount = $applied['amount'];
                 $discountCodeId = $applied['id'];
@@ -434,7 +547,7 @@ class PricingService
         // codice sconto, così i due non insistono sulla stessa base.
         $discountAmount += $this->resolveManualDiscount(
             $manualDiscount ?? null,
-            max(0, $basePrice + $addonsTotal - $discountAmount)
+            max(0, $basePrice + $addonsTotal - $guaranteeTotal - $discountAmount)
         );
 
         $subtotal = max(0, $basePrice + $addonsTotal - $discountAmount);
@@ -467,6 +580,8 @@ class PricingService
         return [
             'base_price' => round($basePrice, 2),
             'addons_total' => round($addonsTotal, 2),
+            'addon_lines' => $addonLines,
+            'guarantee_total' => round($guaranteeTotal, 2),
             'discount_amount' => round($discountAmount, 2),
             'discount_code_id' => $discountCodeId,
             'subtotal' => round($subtotal, 2),

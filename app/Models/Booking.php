@@ -178,6 +178,44 @@ class Booking extends Model
     }
 
     /**
+     * Importo pagato per la Garanzia cancellazione (righe extra attive).
+     * Non è mai rimborsabile.
+     */
+    public function cancellationGuaranteeAmount(): float
+    {
+        return round((float) $this->addons()
+            ->whereNull('cancelled_at')
+            ->whereHas('addon', fn ($q) => $q->withTrashed()->where('kind', Addon::KIND_CANCELLATION_GUARANTEE))
+            ->sum('total_price'), 2);
+    }
+
+    public function hasCancellationGuarantee(): bool
+    {
+        return $this->addons()
+            ->whereNull('cancelled_at')
+            ->whereHas('addon', fn ($q) => $q->withTrashed()->where('kind', Addon::KIND_CANCELLATION_GUARANTEE))
+            ->exists();
+    }
+
+    /**
+     * Data e ora di partenza (orario della partenza se noto, altrimenti
+     * l'inizio del giorno della prenotazione).
+     */
+    public function departureStartsAt(): ?\Carbon\Carbon
+    {
+        $departure = $this->departure;
+        if ($departure?->departure_date) {
+            $start = \Carbon\Carbon::parse($departure->departure_date);
+
+            return $departure->start_time
+                ? $start->setTimeFrom(\Carbon\Carbon::parse($departure->start_time))
+                : $start->startOfDay();
+        }
+
+        return $this->booking_date ? \Carbon\Carbon::parse($this->booking_date)->startOfDay() : null;
+    }
+
+    /**
      * Ricalcola posti e importi della prenotazione tenendo conto solo dei posti
      * e degli extra ATTIVI (esclusi i disdetti). Mantiene sconto e aliquota IVA.
      * Restituisce il nuovo total_amount.

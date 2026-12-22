@@ -95,6 +95,7 @@ return [
         'amount_paid' => 'Montant versé',
         'refund' => 'Remboursement (:percentage %)',
         'penalty' => 'Pénalité retenue',
+        'guarantee' => 'Garantie annulation (non remboursable)',
     ],
 
     'refunded' => [

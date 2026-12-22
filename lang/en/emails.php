@@ -95,6 +95,7 @@ return [
         'amount_paid' => 'Amount paid',
         'refund' => 'Refund (:percentage%)',
         'penalty' => 'Penalty withheld',
+        'guarantee' => 'Cancellation guarantee (non-refundable)',
     ],
 
     'refunded' => [

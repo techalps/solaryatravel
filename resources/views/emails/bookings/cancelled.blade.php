@@ -56,6 +56,9 @@
                                     @if(($refundCalc['penalty'] ?? 0) > 0)
                                     <tr><td style="padding:3px 0;font-size:14px;color:#475569;">{{ __('emails.cancelled.penalty') }}</td><td style="padding:3px 0;font-size:14px;text-align:right;color:#b91c1c;">€ {{ number_format((float) $refundCalc['penalty'], 2, ',', '.') }}</td></tr>
                                     @endif
+                                    @if(($refundCalc['guarantee'] ?? 0) > 0)
+                                    <tr><td style="padding:3px 0;font-size:14px;color:#475569;">{{ __('emails.cancelled.guarantee') }}</td><td style="padding:3px 0;font-size:14px;text-align:right;color:#475569;">€ {{ number_format((float) $refundCalc['guarantee'], 2, ',', '.') }}</td></tr>
+                                    @endif
                                 </table>
                                 @if(($refundCalc['amount'] ?? 0) > 0)
                                     <p style="margin:10px 0 0 0;font-size:13px;color:#64748b;">Il rimborso verrà accreditato sul metodo di pagamento originale entro 5–10 giorni lavorativi.</p>
