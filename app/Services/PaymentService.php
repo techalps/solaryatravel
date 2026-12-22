@@ -575,19 +575,47 @@ class PaymentService
      * penale trattenuta sul booking. Se il pagamento è via carta (Stripe) esegue
      * il refund reale; se è bonifico, registra solo lo stato (l'accredito è manuale).
      *
+     * @param  bool  $isFullCancellation False per rimozioni parziali e
+     *         conguagli: non scrive penalty_amount (la prenotazione resta viva).
      * @return array{executed:bool, manual:bool, amount:float, penalty:float, message?:string}
      */
-    public function applyCancellationRefund(Booking $booking, float $refundAmount, ?string $note = null): array
-    {
+    public function applyCancellationRefund(
+        Booking $booking,
+        float $refundAmount,
+        ?string $note = null,
+        bool $isFullCancellation = true,
+    ): array {
         $paid = $this->amountPaid($booking);
         $refundAmount = max(0, min($refundAmount, $paid));
-        $penalty = round(max(0, $paid - $refundAmount), 2);
+
+        // La penale ha senso solo sull'annullamento TOTALE, dove "quello che
+        // non rimborso" è per definizione trattenuto. Su una rimozione
+        // parziale (un partecipante su venti) o su un conguaglio di cambio
+        // data la prenotazione resta viva: scrivere paid - refund come penale
+        // significa registrare come trattenuto tutto il resto dell'incasso.
+        //
+        // Caso reale SLY-2026-00329: rimosso 1 posto su 20 con rimborso di
+        // 150 €, e penalty_amount è finito a 2.850 € — l'intera prenotazione.
+        $penalty = $isFullCancellation ? round(max(0, $paid - $refundAmount), 2) : null;
 
         // Registra la penale trattenuta (audit) a prescindere dall'esito.
-        $booking->update(['penalty_amount' => $penalty]);
+        if ($isFullCancellation) {
+            $booking->update(['penalty_amount' => $penalty]);
+        }
+
+        // L'incasso netto scende di quanto rimborsato: senza questo la
+        // prenotazione resta con amount_paid al valore PRIMA del rimborso, e i
+        // report la segnalano come "incassata senza pagamento registrato" o la
+        // mostrano in credito. amount_paid è la fonte di verità (amountPaid()
+        // lo preferisce ai singoli pagamenti), quindi va aggiornato qui.
+        if ($refundAmount > 0) {
+            $booking->update([
+                'amount_paid' => round(max(0, $paid - $refundAmount), 2),
+            ]);
+        }
 
         if ($refundAmount <= 0) {
-            return ['executed' => false, 'manual' => false, 'amount' => 0.0, 'penalty' => $penalty,
+            return ['executed' => false, 'manual' => false, 'amount' => 0.0, 'penalty' => (float) $penalty,
                     'message' => 'Nessun importo da rimborsare (penale 100%).'];
         }
 
@@ -608,7 +636,7 @@ class PaymentService
                     'refunded_at' => now(),
                 ]);
             }
-            return ['executed' => true, 'manual' => true, 'amount' => $refundAmount, 'penalty' => $penalty,
+            return ['executed' => true, 'manual' => true, 'amount' => $refundAmount, 'penalty' => (float) $penalty,
                     'message' => 'Rimborso da effettuare manualmente (bonifico).'];
         }
 
@@ -618,7 +646,7 @@ class PaymentService
             'executed' => (bool) ($result['success'] ?? false),
             'manual' => false,
             'amount' => $refundAmount,
-            'penalty' => $penalty,
+            'penalty' => (float) $penalty,
             'message' => $result['message'] ?? null,
         ];
     }
