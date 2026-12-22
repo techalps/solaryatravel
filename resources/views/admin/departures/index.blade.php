@@ -73,7 +73,9 @@
                                         <div class="d-flex align-items-center gap-3">
                                             <span class="asg-time">{{ $depTime }}</span>
                                             <div>
-                                                <div class="fw-bold">{{ $dep->tour?->name ?? 'Tour' }}</div>
+                                                <div class="fw-bold">{{ $dep->tour?->name ?? 'Tour' }}
+                                                    @include('admin.departures._confirmation_badge', ['departure' => $dep])
+                                                </div>
                                                 <div class="text-muted small">
                                                     {{ $totalSeats }} passegger{{ $totalSeats === 1 ? 'o' : 'i' }}@if ($totalCap > 0) · capienza {{ $totalCap }}@endif
                                                     @if ($block['unassignedCount'] > 0)

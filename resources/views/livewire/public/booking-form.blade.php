@@ -20,6 +20,7 @@
                            placeholder="{{ __('tours.booking.select_date') }}"
                            value="{{ $selectedDate }}"
                            data-available-dates='@json($availableDateKeys)'
+                           data-confirmed-dates='@json(array_keys($this->confirmedSlots))'
                            data-current="{{ $selectedDate }}"
                            autocomplete="off"
                            readonly>
@@ -32,6 +33,12 @@
                 </div>
             </div>
 
+            @if(!empty($this->confirmedSlots))
+                <div class="bk-confirmed-legend small text-muted mb-10">
+                    <span class="bk-confirmed-dot"></span>{{ __('tours.booking.departure_confirmed') }}
+                </div>
+            @endif
+
             {{-- Time picker (solo se >1 orario disponibile per la data scelta) --}}
             @if($needsTimePicker)
                 <div class="tg-tour-about-time d-flex align-items-center flex-wrap mb-15">
@@ -39,7 +46,11 @@
                     @foreach($timesForSelected as $t)
                         <div class="form-check me-3 m-0">
                             <input class="form-check-input" type="radio" id="time-{{ $t }}" wire:click="pickTime('{{ $t }}')" @checked($selectedTime === $t)>
-                            <label class="form-check-label" for="time-{{ $t }}">{{ $t }}</label>
+                            <label class="form-check-label" for="time-{{ $t }}">{{ $t }}
+                                @if(in_array($t, $this->confirmedSlots[$selectedDate] ?? [], true))
+                                    <span class="bk-confirmed-tag" title="{{ __('tours.booking.departure_confirmed') }}"><i class="fa-solid fa-circle-check"></i></span>
+                                @endif
+                            </label>
                         </div>
                     @endforeach
                 </div>
@@ -61,6 +72,14 @@
 
         {{-- Form principale (solo quando partenza risolta) --}}
         @if($departure)
+            @php $depStatus = $this->departureStatus; @endphp
+            @if($depStatus && $depStatus['required'])
+                @if($depStatus['confirmed'])
+                    <div class="bk-dep-badge is-confirmed mb-10"><i class="fa-solid fa-circle-check me-1"></i>{{ __('tours.booking.departure_confirmed') }}</div>
+                @else
+                    <div class="bk-dep-badge is-pending mb-10"><i class="fa-solid fa-hourglass-half me-1"></i>{{ __('tours.booking.departure_not_guaranteed') }}</div>
+                @endif
+            @endif
             <div class="tg-tour-about-border-doted mb-15"></div>
 
             {{-- Partecipanti: Adulti + Bambini --}}
@@ -458,15 +477,33 @@
                 </div>
             @endif
 
-            {{-- Avviso minimo partecipanti --}}
-            <div class="bk-min-notice mb-15">
-                <i class="fa-solid fa-circle-info me-1"></i>
-                {{-- In italiano vale il testo configurabile in admin; in inglese
-                     il testo tradotto dai file di lingua (l'admin resta IT). --}}
-                {{ app()->getLocale() === 'it'
-                    ? \App\Support\Settings::minParticipantsNotice()
-                    : __('tours.detail.min_participants') }}
-            </div>
+            {{-- Minimo partecipanti: prima del pagamento il cliente sa se la
+                 partenza è già garantita. Se non lo è, l'avviso spiega quanti
+                 ne mancano e offre WhatsApp per trovarne una confermata. --}}
+            @if($depStatus && $depStatus['required'])
+                @if($depStatus['confirmed'])
+                    <div class="bk-min-notice is-confirmed mb-15">
+                        <i class="fa-solid fa-circle-check me-1"></i>
+                        <strong>{{ __('tours.booking.departure_confirmed') }}.</strong>
+                        {{ __('tours.booking.departure_confirmed_hint') }}
+                    </div>
+                @else
+                    <div class="bk-min-notice is-pending mb-15">
+                        <strong class="d-block mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>{{ __('tours.booking.departure_not_guaranteed') }}</strong>
+                        <span class="d-block mb-1">{{ __('tours.booking.departure_not_guaranteed_text', [
+                            'participants' => $depStatus['participants'],
+                            'min' => $depStatus['minimum'],
+                            'missing' => $depStatus['missing'],
+                        ]) }}</span>
+                        <span class="d-block mb-2">{{ \App\Support\Settings::minParticipantsNotice($depStatus['minimum']) }}</span>
+                        @if($wa = $this->confirmedDepartureWhatsappLink)
+                            <a href="{{ $wa }}" target="_blank" rel="noopener" class="bk-wa-btn">
+                                <i class="fa-brands fa-whatsapp me-1"></i>{{ __('tours.booking.departure_whatsapp_cta') }}
+                            </a>
+                        @endif
+                    </div>
+                @endif
+            @endif
 
             {{-- Prenotazione a 0€: visibile solo all'agenzia AUTORIZZATA (il
                  permesso si abilita agenzia per agenzia dalle impostazioni admin).
@@ -629,6 +666,18 @@
         /* Modale documenti legali */
         .bk-legal-overlay { position: fixed; inset: 0; background: rgba(14,27,51,.55); display: flex; align-items: center; justify-content: center; z-index: 1090; padding: 1rem; }
         .bk-legal-overlay[hidden] { display: none; }
+        .bk-confirmed-legend { display: flex; align-items: center; gap: 6px; margin-top: -8px; }
+        .bk-confirmed-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block; }
+        .bk-confirmed-tag { color: #16a34a; margin-left: 2px; }
+        .flatpickr-calendar.bk-fp-theme .flatpickr-day.bk-confirmed-day { position: relative; }
+        .flatpickr-calendar.bk-fp-theme .flatpickr-day.bk-confirmed-day::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #16a34a; }
+        .bk-dep-badge { display: inline-flex; align-items: center; font-size: .8rem; font-weight: 600; border-radius: 50px; padding: 4px 10px; }
+        .bk-dep-badge.is-confirmed { background: rgba(22,163,74,.1); color: #15803d; }
+        .bk-dep-badge.is-pending { background: rgba(245,158,11,.12); color: #b45309; }
+        .bk-min-notice.is-confirmed { background: rgba(22,163,74,.08); border-color: rgba(22,163,74,.3); color: #166534; }
+        .bk-min-notice.is-pending { background: rgba(245,158,11,.08); border-color: rgba(245,158,11,.35); color: #92400e; }
+        .bk-wa-btn { display: inline-flex; align-items: center; background: #25D366; color: #fff !important; border-radius: 50px; padding: 6px 14px; font-weight: 600; font-size: .85rem; text-decoration: none; }
+        .bk-wa-btn:hover { background: #1ebe5a; }
         .bk-addon-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .bk-addon-row + .bk-addon-row { margin-top: 8px; }
         .bk-addon-name { line-height: 1.25; }
@@ -747,6 +796,14 @@
                         // altInput lo nasconderebbe sostituendolo con un clone
                         // non stilizzato. Il valore mostrato resta Y-m-d, come
                         // prima di questo intervento.
+                        // Pallino verde sulle date con una partenza già confermata.
+                        onDayCreate: function (dObj, dStr, fp, dayElem) {
+                            const confirmed = JSON.parse(el.dataset.confirmedDates || '[]');
+                            if (confirmed.length && confirmed.indexOf(fp.formatDate(dayElem.dateObj, 'Y-m-d')) !== -1) {
+                                dayElem.classList.add('bk-confirmed-day');
+                                dayElem.title = @json(__('tours.booking.departure_confirmed'));
+                            }
+                        },
                         onChange: function (selectedDates, dateStr) {
                             if (window.Livewire && dateStr) {
                                 @this.call('pickDate', dateStr);

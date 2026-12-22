@@ -263,8 +263,8 @@
                                             <i class="bi bi-shield-check me-1"></i>Garanzia cancellazione: rimborso fino a
                                         </label>
                                         <div class="input-group">
-                                            <input type="number" name="cancellation_hours" min="0" max="168"
-                                                   value="{{ old('cancellation_hours', $settings['cancellation_hours']) }}"
+                                            <input type="number" name="cancellation_guarantee_hours" min="0" max="168"
+                                                   value="{{ old('cancellation_guarantee_hours', $settings['cancellation_guarantee_hours'] ?? 24) }}"
                                                    class="form-control" required>
                                             <span class="input-group-text">ore</span>
                                         </div>
@@ -423,18 +423,18 @@
                                 <h3><i class="bi bi-people me-2 text-primary"></i>Minimo partecipanti</h3>
                             </div>
                             <div class="dash-card-body">
-                                <p class="small text-muted">Avviso mostrato al cliente in pagina escursione, al checkout e nelle email di conferma.</p>
+                                <p class="small text-muted">Avviso mostrato al cliente in pagina escursione, al checkout, prima del pagamento e nelle email, in tutte le lingue. Il minimo si può cambiare o spegnere per singolo tour (scheda tour). Se una partenza è sotto il minimo il cliente vede "partenza non ancora garantita" con il pulsante WhatsApp.</p>
                                 <div class="row g-3 mb-3">
                                     <div class="col-md-4">
                                         <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-person-check me-1"></i>Minimo partecipanti</label>
                                         <input type="number" name="min_participants" min="1" max="50"
                                                value="{{ old('min_participants', $settings['min_participants'] ?? 6) }}" class="form-control" required>
                                     </div>
-                                    <div class="col-md-8">
-                                        <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-clock-history me-1"></i>Termine di verifica</label>
-                                        <input type="text" name="min_participants_deadline_label" maxlength="120"
-                                               value="{{ old('min_participants_deadline_label', $settings['min_participants_deadline_label'] ?? '48 ore prima della partenza') }}"
-                                               class="form-control" placeholder="48 ore prima della partenza">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold text-secondary mb-1"><i class="bi bi-clock-history me-1"></i>Verifica entro (ore prima della partenza)</label>
+                                        <input type="number" name="min_participants_deadline_hours" min="0" max="168"
+                                               value="{{ old('min_participants_deadline_hours', \App\Support\Settings::minParticipantsDeadlineHours()) }}"
+                                               class="form-control" required>
                                     </div>
                                 </div>
                                 <div class="alert border-0 rounded-3 small mb-0" style="background:rgba(2,132,199,.08); color:#0369a1">

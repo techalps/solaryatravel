@@ -56,7 +56,8 @@ class SettingsController extends Controller
             'currency' => 'required|string|size:3',
             'tax_rate' => 'required|numeric|min:0|max:100',
             'booking_advance_days' => 'required|integer|min:0|max:365',
-            'cancellation_hours' => 'required|integer|min:0|max:168',
+            // Garanzia cancellazione: rimborso (garanzia esclusa) fino a N ore prima.
+            'cancellation_guarantee_hours' => 'required|integer|min:0|max:168',
             // Penali di storno (fasce in giorni + % rimborso)
             'cancel_penalty_days_1' => 'required|integer|min:0|max:365',
             'cancel_penalty_refund_1' => 'required|integer|min:0|max:100',
@@ -80,7 +81,7 @@ class SettingsController extends Controller
             'bank_transfer_expiry_hours' => 'required|integer|min:1|max:168',
             // Minimo partecipanti per confermare la partenza
             'min_participants' => 'required|integer|min:1|max:50',
-            'min_participants_deadline_label' => 'nullable|string|max:120',
+            'min_participants_deadline_hours' => 'required|integer|min:0|max:168',
             // Chiusura prenotazioni globale: orario HH:MM di N giorni prima (0 = il giorno stesso).
             'booking_cutoff_time' => 'required|date_format:H:i',
             'booking_cutoff_days' => 'required|integer|min:0|max:60',
@@ -266,7 +267,7 @@ class SettingsController extends Controller
             'currency' => 'EUR',
             'tax_rate' => 22,
             'booking_advance_days' => 30,
-            'cancellation_hours' => 24,
+            'cancellation_guarantee_hours' => 24,
             'default_seats' => 1,
             'payment_deadline_minutes' => 15,
             // Penali di storno
@@ -287,7 +288,7 @@ class SettingsController extends Controller
             'bank_transfer_expiry_hours' => 24,
             // Minimo partecipanti
             'min_participants' => 6,
-            'min_participants_deadline_label' => '48 ore prima della partenza',
+            'min_participants_deadline_hours' => 24,
             // Chiusura prenotazioni globale: orario di N giorni prima
             'booking_cutoff_time' => '22:00',
             'booking_cutoff_days' => 1,

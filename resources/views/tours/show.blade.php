@@ -125,16 +125,13 @@
                     @endunless
 
                     {{-- Avviso minimo partecipanti (solo tour prenotabili online) --}}
-                    @unless($tour->booking_on_request)
+                    @if(($tourMinimum = $tour->departureMinimum()) !== null)
                         <div class="tg-min-participants-notice mb-25">
                             <i class="fa-solid fa-circle-info me-2"></i>
-                            {{-- In italiano vale il testo configurabile in admin; in inglese
-                                 il testo tradotto dai file di lingua (l'admin resta IT). --}}
-                            {{ app()->getLocale() === 'it'
-                                ? \App\Support\Settings::minParticipantsNotice()
-                                : __('tours.detail.min_participants') }}
+                            {{-- Minimo e ore dalle impostazioni (o dal tour), in ogni lingua. --}}
+                            {{ \App\Support\Settings::minParticipantsNotice($tourMinimum) }}
                         </div>
-                    @endunless
+                    @endif
 
                     {{-- About --}}
                     @if($tour->description)

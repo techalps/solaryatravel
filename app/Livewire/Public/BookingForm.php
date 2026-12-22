@@ -424,6 +424,56 @@ class BookingForm extends Component
         return Addon::active()->standard()->ordered()->get();
     }
 
+    /**
+     * Stato della partenza scelta rispetto al minimo partecipanti, contando
+     * anche i posti che il cliente sta prenotando ora.
+     */
+    #[Computed]
+    public function departureStatus(): ?array
+    {
+        if (! $this->departure) {
+            return null;
+        }
+        $seats = (int) ($this->pricing['counting_seats'] ?? 0) ?: $this->totalSelected;
+
+        return app(\App\Services\DepartureConfirmationService::class)->status($this->departure, $seats);
+    }
+
+    /**
+     * Partenze già confermate fra le date prenotabili, per il badge nel
+     * calendario: 'Y-m-d' => ['HH:MM', ...].
+     */
+    #[Computed]
+    public function confirmedSlots(): array
+    {
+        $dates = array_keys($this->availableDates);
+        if ($dates === []) {
+            return [];
+        }
+        sort($dates);
+
+        return app(\App\Services\DepartureConfirmationService::class)->confirmedSlots(
+            $this->tour,
+            \Illuminate\Support\Carbon::parse($dates[0]),
+            \Illuminate\Support\Carbon::parse(end($dates))
+        );
+    }
+
+    /** Link WhatsApp precompilato per chiedere una partenza già confermata. */
+    #[Computed]
+    public function confirmedDepartureWhatsappLink(): ?string
+    {
+        if (! $this->departure) {
+            return null;
+        }
+
+        return \App\Support\WhatsApp::businessLink(__('tours.booking.departure_whatsapp_message', [
+            'tour' => tdb($this->tour, 'name'),
+            'date' => $this->departure->departure_date->format('d/m/Y'),
+            'time' => \Carbon\Carbon::parse($this->departure->start_time)->format('H:i'),
+        ]));
+    }
+
     /** Garanzia cancellazione, se attiva. */
     #[Computed]
     public function guaranteeAddon(): ?Addon
@@ -753,7 +803,7 @@ class BookingForm extends Component
      */
     private function forgetPricing(): void
     {
-        unset($this->pricing, $this->addonQuantities);
+        unset($this->pricing, $this->addonQuantities, $this->departureStatus);
     }
 
     // ===== Discount =====
@@ -880,7 +930,7 @@ class BookingForm extends Component
         // prima, per-tour o globale). L'admin non passa da qui (usa il flusso admin).
         $departAt = \Carbon\Carbon::parse($this->departure->departure_date->toDateString()
             .' '.\Carbon\Carbon::parse($this->departure->start_time)->format('H:i:s'));
-        if ($departAt->isPast()) {
+        if ($departAt->isPast() || $this->departure->isCancelled()) {
             $this->errorMessage = __('booking.errors.departure_unavailable');
             return null;
         }

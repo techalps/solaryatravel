@@ -248,6 +248,10 @@
                         <span class="fw-semibold">${esc(p.guests)}</span>
                     </div>
                 </div>
+                ${p.departure_status ? `<div class="mt-3 d-flex justify-content-between align-items-center">
+                    <span class="badge rounded-pill ${p.departure_status.startsWith('Partenza confermata') ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis'}">${esc(p.departure_status)}</span>
+                    ${p.departure_url ? `<a href="${esc(p.departure_url)}" class="small">Gestisci partenza</a>` : ''}
+                </div>` : ''}
             `;
             document.getElementById('modal-link').href = `/admin/bookings/${event.id}`;
             bsModal.show();

@@ -37,6 +37,8 @@
         <div class="alert alert-danger rounded-3">{{ session('error') }}</div>
     @endif
 
+    @include('admin.departures._confirmation_card', ['departure' => $departure])
+
     @include('admin.departures._assignment_block', [
         'departure' => $departure,
         'catamarans' => $catamarans,

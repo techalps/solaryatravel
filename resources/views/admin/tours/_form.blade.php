@@ -426,6 +426,28 @@
                                @checked(old('booking_on_request', $tour->booking_on_request ?? false))>
                     </div>
                 </div>
+                <div class="p-3 bg-light rounded-3 mb-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-semibold mb-1">Minimo partecipanti</div>
+                            <p class="small text-muted mb-0">Sotto il minimo il cliente vede "partenza non ancora garantita" prima di pagare.</p>
+                        </div>
+                        <div class="form-check form-switch m-0" style="font-size:1.4rem">
+                            <input type="hidden" name="min_participants_required" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="min_participants_required"
+                                   name="min_participants_required" value="1"
+                                   @checked(old('min_participants_required', $tour->min_participants_required ?? true))>
+                        </div>
+                    </div>
+                    <div class="input-group input-group-sm mt-2">
+                        <span class="input-group-text">Minimo</span>
+                        <input type="number" name="departure_min_participants" min="1" max="200" class="form-control"
+                               value="{{ old('departure_min_participants', $tour->departure_min_participants ?? '') }}"
+                               placeholder="globale ({{ \App\Support\Settings::minParticipants() }})">
+                        <span class="input-group-text">persone</span>
+                    </div>
+                    <p class="small text-muted mb-0 mt-1">Vuoto = minimo delle Impostazioni. Non vale per i tour su richiesta.</p>
+                </div>
                 <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold">
                     <i class="bi bi-save me-2"></i>{{ $isEdit ? 'Aggiorna tour' : 'Crea tour' }}
                 </button>

@@ -64,6 +64,15 @@ class DepartureGeneratorService
         $now = Carbon::now();
         $results = collect();
 
+        // Partenze annullate dall'admin ("annulla partenza e rimborsa tutti"):
+        // sul sito non sono più prenotabili. Chiave 'Y-m-d H:i'.
+        $cancelledSlots = $includePast ? [] : \App\Models\TourDeparture::where('tour_id', $tour->id)
+            ->where('status', 'cancelled')
+            ->whereBetween('departure_date', [$from->toDateString(), $to->toDateString()])
+            ->get(['departure_date', 'start_time'])
+            ->mapWithKeys(fn ($d) => [$d->departure_date->toDateString().' '.Carbon::parse($d->start_time)->format('H:i') => true])
+            ->all();
+
         foreach ($tour->periods as $period) {
             $pStart = Carbon::parse($period->start_date)->max($from);
             $pEnd = Carbon::parse($period->end_date)->min($to);
@@ -104,6 +113,9 @@ class DepartureGeneratorService
                     }
                     // Orario limite: prenotabile fino all'orario del giorno prima.
                     if ($applyCutoff && $now->gt($tour->bookingDeadlineFor($depAt))) {
+                        continue;
+                    }
+                    if (isset($cancelledSlots[$date->toDateString().' '.substr($time, 0, 5)])) {
                         continue;
                     }
                     $results->push([

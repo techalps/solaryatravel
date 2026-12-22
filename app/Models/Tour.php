@@ -34,6 +34,8 @@ class Tour extends Model
         'booking_on_request',
         'booking_cutoff_time',
         'booking_cutoff_days',
+        'min_participants_required',
+        'departure_min_participants',
         'sort_order',
         'meta_title',
         'meta_description',
@@ -66,6 +68,7 @@ class Tour extends Model
         'season_end' => 'date',
         'is_active' => 'boolean',
         'booking_on_request' => 'boolean',
+        'min_participants_required' => 'boolean',
         'duration_hours' => 'decimal:1',
     ];
 
@@ -88,6 +91,21 @@ class Tour extends Model
      * Giorni di anticipo della chiusura prenotazioni (0 = il giorno stesso):
      * quelli propri del tour se impostati, altrimenti il default globale.
      */
+    /**
+     * Minimo partecipanti perché una partenza sia garantita, oppure null se il
+     * tour non lo prevede (tour su richiesta o interruttore spento).
+     */
+    public function departureMinimum(): ?int
+    {
+        if ($this->booking_on_request || ! ($this->min_participants_required ?? true)) {
+            return null;
+        }
+
+        return $this->departure_min_participants
+            ? (int) $this->departure_min_participants
+            : \App\Support\Settings::minParticipants();
+    }
+
     public function effectiveCutoffDays(): int
     {
         return $this->booking_cutoff_days !== null

@@ -49,6 +49,7 @@
                         <div class="tg-tour-about-content">
 
                             {{-- Tour & Departure --}}
+                            @include('payments._departure-status', ['booking' => $booking])
                             <div class="tg-tour-about-inner mb-30">
                                 <h4 class="tg-tour-about-title mb-15"><i class="fa-solid fa-water text-primary me-2"></i>{{ __('account.common.your_tour') }}</h4>
                                 <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background:#fafafa;border:1px solid #eef0f3">

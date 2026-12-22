@@ -44,6 +44,7 @@
                                 <td style="padding:4px 0;font-size:14px;font-family:ui-monospace,Menlo,monospace;">#{{ $booking->booking_number }}</td>
                             </tr>
                         </table>
+                        @include('emails.bookings._departure-status', ['booking' => $booking])
 
                         <div style="background:#dbeafe;border-left:4px solid #0066cc;padding:14px;border-radius:6px;margin-top:6px;">
                             <p style="margin:0;font-size:14px;color:#0c4a6e;line-height:1.6;">

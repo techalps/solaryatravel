@@ -42,11 +42,7 @@
                             {{ __('emails.awaiting_transfer.hint') }}
                         </p>
 
-                        <div style="background:#fff8e6;border-left:4px solid #f59e0b;padding:14px;border-radius:6px;">
-                            <p style="margin:0;font-size:13px;color:#78350f;line-height:1.6;">
-                                {{ \App\Support\Settings::minParticipantsNotice() }}
-                            </p>
-                        </div>
+                        @include('emails.bookings._departure-status', ['booking' => $booking])
                     </td>
                 </tr>
                 <tr>

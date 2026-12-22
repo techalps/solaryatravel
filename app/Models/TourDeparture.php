@@ -20,10 +20,13 @@ class TourDeparture extends Model
         'price_modifier',
         'capacity_override',
         'notes',
+        'confirmed_at',
+        'confirmed_by',
     ];
 
     protected $casts = [
         'departure_date' => 'date',
+        'confirmed_at' => 'datetime',
         'price_modifier' => 'decimal:2',
     ];
 
@@ -60,6 +63,16 @@ class TourDeparture extends Model
     public function getSeatsAvailableAttribute(): int
     {
         return max(0, $this->capacity - $this->seats_booked);
+    }
+
+    public function confirmedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === 'cancelled';
     }
 
     public function isSoldOut(): bool

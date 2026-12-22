@@ -95,6 +95,43 @@
     </li>
 </ul>
 
+<h2>Minimo partecipanti e conferma delle partenze</h2>
+<ul>
+    <li>
+        In Impostazioni → "Minimo partecipanti" imposti il minimo (es. 6) e entro quante ore prima della
+        partenza si verifica. Il testo dell'avviso si aggiorna da solo in tutte le lingue.
+    </li>
+    <li>
+        Nella scheda di ogni tour c'è l'interruttore <strong>Minimo partecipanti</strong> e un minimo proprio
+        (vuoto = quello delle Impostazioni). I tour su richiesta non hanno mai il minimo.
+    </li>
+    <li>
+        Una partenza è <strong>confermata</strong> quando i partecipanti paganti (acconto o saldo incassato)
+        raggiungono il minimo, oppure quando la confermi tu a mano.
+    </li>
+    <li>
+        Se non è ancora confermata, prima del pagamento il cliente (e l'agenzia) vede "Partenza non ancora
+        garantita", quanti partecipanti mancano e un pulsante WhatsApp per chiedervi una partenza già
+        confermata. Lo stesso avviso compare nella pagina di pagamento, dopo il pagamento e nelle email.
+    </li>
+    <li>
+        Nel calendario di prenotazione del sito le date con una partenza confermata hanno un
+        <strong>pallino verde</strong>, e l'orario confermato ha la spunta.
+    </li>
+    <li>
+        In Assegnazione catamarani ogni partenza ha il badge "Partenza confermata" o "Sotto il minimo" con
+        il conteggio (es. 4/6). Aprendo la partenza trovi i comandi:
+        <strong>Conferma partenza</strong> (anche sotto il minimo), <strong>Togli conferma manuale</strong> e
+        <strong>Annulla partenza e rimborsa tutti</strong>.
+    </li>
+    <li>
+        "Annulla partenza e rimborsa tutti" annulla ogni prenotazione attiva della partenza, rimborsa per
+        intero quanto versato (garanzia compresa), manda l'email di annullamento a ogni cliente e rende la
+        partenza non più prenotabile. I rimborsi con carta partono da soli su Stripe; quelli a bonifico sono
+        elencati nel messaggio finale e vanno fatti a mano.
+    </li>
+</ul>
+
 <h2>Altre opzioni</h2>
 <ul>
     <li>Dati bancari per il bonifico, mittente email, e parametri generali del sito.</li>

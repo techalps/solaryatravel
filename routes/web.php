@@ -178,6 +178,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'admin',
     // Spostamento in blocco dei passeggeri selezionati su un altro catamarano.
     Route::post('/assegnazione/{departure}/sposta-selezionati', [AdminDepartureAssignmentController::class, 'moveSeatsBulk'])
         ->name('assignments.move-bulk');
+    // Minimo partecipanti: conferma manuale e annullamento con rimborso a tutti.
+    Route::post('/assegnazione/{departure}/conferma', [\App\Http\Controllers\Admin\DepartureConfirmationController::class, 'confirm'])
+        ->name('departures.confirm');
+    Route::post('/assegnazione/{departure}/togli-conferma', [\App\Http\Controllers\Admin\DepartureConfirmationController::class, 'unconfirm'])
+        ->name('departures.unconfirm');
+    Route::post('/assegnazione/{departure}/annulla-e-rimborsa', [\App\Http\Controllers\Admin\DepartureConfirmationController::class, 'cancelAll'])
+        ->name('departures.cancel-all');
 
     Route::resource('bookings', AdminBookingController::class);
     // Binding per id: il <select> tour invia l'id numerico, non lo slug (route key di default del Tour).

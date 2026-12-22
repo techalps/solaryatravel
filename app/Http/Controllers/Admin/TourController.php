@@ -181,6 +181,8 @@ class TourController extends Controller
             'max_capacity' => 'nullable|integer|min:1|max:1000',
             'is_active' => 'sometimes|boolean',
             'booking_on_request' => 'sometimes|boolean',
+            'min_participants_required' => 'sometimes|boolean',
+            'departure_min_participants' => 'nullable|integer|min:1|max:200',
             'sort_order' => 'nullable|integer|min:0',
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:500',
@@ -245,6 +247,15 @@ class TourController extends Controller
         $out['slug'] = !empty($data['slug']) ? Str::slug($data['slug']) : Str::slug($data['name']);
         $out['is_active'] = !empty($data['is_active']);
         $out['booking_on_request'] = !empty($data['booking_on_request']);
+        // Minimo partecipanti della partenza: interruttore + minimo proprio
+        // (vuoto = minimo globale delle Impostazioni). Solo se il campo arriva
+        // dal form, per non spegnerlo da salvataggi che non lo includono.
+        if (array_key_exists('min_participants_required', $data)) {
+            $out['min_participants_required'] = !empty($data['min_participants_required']);
+        }
+        if (array_key_exists('departure_min_participants', $data)) {
+            $out['departure_min_participants'] = $data['departure_min_participants'] ?: null;
+        }
         return $out;
     }
 

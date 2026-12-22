@@ -201,7 +201,18 @@ class DashboardController extends Controller
             }
         }
 
-        $bookings = $bookingsList->map(function ($booking) use ($blockByNumber) {
+        // Stato rispetto al minimo partecipanti, una volta per partenza.
+        $confirmation = app(\App\Services\DepartureConfirmationService::class);
+        $depLabels = [];
+        foreach ($bookingsList->pluck('departure')->filter()->unique('id') as $dep) {
+            $st = $confirmation->status($dep);
+            $depLabels[$dep->id] = $dep->isCancelled() ? 'Partenza annullata'
+                : (! $st['required'] ? null
+                    : ($st['confirmed'] ? "Partenza confermata ({$st['participants']}/{$st['minimum']})"
+                        : "Sotto il minimo ({$st['participants']}/{$st['minimum']})"));
+        }
+
+        $bookings = $bookingsList->map(function ($booking) use ($blockByNumber, $depLabels) {
                 // Catamarani distinti assegnati ai posti della prenotazione (di norma uno).
                 $catamarans = $booking->seatRecords
                     ->pluck('catamaran.name')
@@ -238,6 +249,8 @@ class DashboardController extends Controller
                         'catamaran' => $catamarans->isNotEmpty() ? $catamarans->implode(', ') : null,
                         'status' => $booking->status->value ?? $booking->status,
                         'exclusive' => (bool) $blk,
+                        'departure_status' => $depLabels[$booking->tour_departure_id] ?? null,
+                        'departure_url' => $booking->tour_departure_id ? route('admin.assignments.show', $booking->tour_departure_id) : null,
                     ],
                 ];
             });

@@ -36,7 +36,7 @@ class AddonQuantityAndGuaranteeTest extends TestCase
     {
         parent::setUp();
         Cache::put('app_settings', [
-            'cancellation_hours' => 24,
+            'cancellation_guarantee_hours' => 24,
             'cancel_penalty_days_1' => 14, 'cancel_penalty_refund_1' => 70,
             'cancel_penalty_days_2' => 7, 'cancel_penalty_refund_2' => 50,
             'cancel_penalty_refund_under' => 0,

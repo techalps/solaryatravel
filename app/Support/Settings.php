@@ -71,11 +71,14 @@ class Settings
     /**
      * Garanzia cancellazione: fino a quante ore prima della partenza il cliente
      * che l'ha acquistata riceve il rimborso di quanto pagato (garanzia
-     * esclusa). Riusa l'impostazione "cancellation_hours". Default 24.
+     * esclusa). Impostazione dedicata, default 24.
+     *
+     * Non riusa il vecchio "cancellation_hours": in produzione valeva 0 e non
+     * era usato da nessuna parte.
      */
     public static function guaranteeHours(): int
     {
-        $v = self::get('cancellation_hours', 24);
+        $v = self::get('cancellation_guarantee_hours', 24);
 
         return is_numeric($v) ? max(0, (int) $v) : 24;
     }
@@ -241,28 +244,38 @@ class Settings
     }
 
     /**
-     * Etichetta del termine entro cui si verifica il raggiungimento del minimo
-     * (es. "48 ore prima della partenza"). Usata nell'avviso al cliente.
+     * Ore prima della partenza entro cui si verifica il raggiungimento del
+     * minimo. Se manca il valore numerico si ricava dalla vecchia etichetta
+     * testuale (es. "24 ore prima della partenza"). Default 24.
      */
-    public static function minParticipantsDeadlineLabel(): string
+    public static function minParticipantsDeadlineHours(): int
     {
-        $label = trim((string) self::get('min_participants_deadline_label', ''));
-        return $label !== '' ? $label : '48 ore prima della partenza';
+        $v = self::get('min_participants_deadline_hours');
+        if (is_numeric($v)) {
+            return max(0, (int) $v);
+        }
+
+        $label = (string) self::get('min_participants_deadline_label', '');
+        if (preg_match('/(\d+)\s*(giorn|day)/i', $label, $m)) {
+            return (int) $m[1] * 24;
+        }
+        if (preg_match('/(\d+)/', $label, $m)) {
+            return (int) $m[1];
+        }
+
+        return 24;
     }
 
     /**
-     * Testo completo dell'avviso sul minimo partecipanti, costruito dai valori
-     * impostabili in admin. Centralizzato così da mostrarlo identico in pagina
-     * escursione, checkout ed email di conferma.
+     * Testo dell'avviso sul minimo partecipanti, nella lingua corrente, con
+     * minimo e ore presi dalle impostazioni (o dal minimo proprio del tour).
+     * Unico punto per pagina escursione, checkout, pagamento ed email.
      */
-    public static function minParticipantsNotice(): string
+    public static function minParticipantsNotice(?int $minimum = null): string
     {
-        return sprintf(
-            'La partenza è confermata al raggiungimento di un minimo di %d partecipanti. '
-            . 'In caso di mancato raggiungimento entro %s, la crociera non verrà effettuata '
-            . 'e l\'importo sarà interamente rimborsato.',
-            self::minParticipants(),
-            self::minParticipantsDeadlineLabel()
-        );
+        return __('tours.detail.min_participants', [
+            'min' => $minimum ?? self::minParticipants(),
+            'hours' => self::minParticipantsDeadlineHours(),
+        ]);
     }
 }
