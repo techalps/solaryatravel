@@ -123,6 +123,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a href="{{ route('admin.faqs.index') }}" class="nav-link {{ request()->routeIs('admin.faqs.*') ? 'active' : '' }}">
+                            <i class="bi bi-chat-dots-fill me-2"></i>Chat FAQ
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a href="{{ route('admin.discounts.index') }}" class="nav-link {{ request()->routeIs('admin.discounts.*') ? 'active' : '' }}">
                             <i class="bi bi-tag-fill me-2"></i>Codici Sconto
                         </a>

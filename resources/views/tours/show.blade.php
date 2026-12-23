@@ -390,6 +390,10 @@
 
 @push('head')
 <style>
+    /* La barra fissa in basso (prenota / su richiesta) occupa il fondo della
+       pagina: il bottone della chat FAQ e il "torna su" salgono sopra di lei. */
+    :root { --faq-chat-bottom: 88px; }
+
     /* Hero CTA */
     .tg-btn-hero-cta {
         display: inline-flex;

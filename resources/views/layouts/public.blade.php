@@ -672,6 +672,9 @@
         }
     </style>
 
+    {{-- Chat delle domande frequenti (Admin → Chat FAQ) --}}
+    @include('partials.public.faq-chat')
+
     @livewireScripts
     @stack('scripts')
 </body>

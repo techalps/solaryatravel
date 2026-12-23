@@ -278,4 +278,21 @@ class Settings
             'hours' => self::minParticipantsDeadlineHours(),
         ]);
     }
+
+    /**
+     * Salva alcune chiavi in settings.json, unendole a quelle già presenti, e
+     * svuota la cache. Serve alle pagine admin che gestiscono una singola
+     * impostazione fuori dalla pagina Impostazioni (es. l'interruttore della
+     * chat FAQ).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function put(array $values): void
+    {
+        $path = storage_path('app/settings.json');
+        $current = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+
+        file_put_contents($path, json_encode(array_merge($current, $values), JSON_PRETTY_PRINT), LOCK_EX);
+        Cache::forget('app_settings');
+    }
 }

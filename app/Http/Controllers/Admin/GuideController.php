@@ -71,6 +71,11 @@ class GuideController extends Controller
             'icon' => 'bi-translate',
             'desc' => 'Come funziona la versione EN e cosa succede se modifichi i testi dei tour.',
         ],
+        'chat-faq' => [
+            'title' => 'Chat FAQ',
+            'icon' => 'bi-chat-dots',
+            'desc' => 'Domande frequenti nella chat del sito, traduzioni e passaggio a WhatsApp.',
+        ],
         'impostazioni' => [
             'title' => 'Impostazioni',
             'icon' => 'bi-gear',

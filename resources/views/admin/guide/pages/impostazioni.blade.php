@@ -22,8 +22,9 @@
     <li>Nel gruppo <strong>Contatti</strong> imposti il numero su cui i clienti vi scrivono.</li>
     <li>Scrivilo con il prefisso internazionale, ad esempio <code>+39 345 088 4743</code>.</li>
     <li>
-        È il numero usato da <strong>tutto il sito</strong>: pulsante verde in basso a destra,
-        header, footer, pagine tour, home, privacy e termini, più il pulsante
+        È il numero usato da <strong>tutto il sito</strong>: header, footer, pagine tour, home,
+        privacy e termini, il pulsante <em>Parla con un operatore</em> della
+        <a href="{{ route('admin.guide.show', 'chat-faq') }}">chat FAQ</a>, più il pulsante
         "Scrivici su WhatsApp" sulle prenotazioni e nell'email dei biglietti.
     </li>
     <li>

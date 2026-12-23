@@ -249,6 +249,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'admin',
     Route::post('/addons/{addon}/toggle', [AddonController::class, 'toggle'])->name('addons.toggle');
     Route::post('/addons/reorder', [AddonController::class, 'reorder'])->name('addons.reorder');
 
+    // Chat FAQ del sito (domande e risposte in tutte le lingue)
+    Route::post('/faqs/riordina', [\App\Http\Controllers\Admin\FaqController::class, 'reorder'])->name('faqs.reorder');
+    Route::post('/faqs/chat', [\App\Http\Controllers\Admin\FaqController::class, 'toggleChat'])->name('faqs.toggle-chat');
+    Route::post('/faqs/{faq}/toggle', [\App\Http\Controllers\Admin\FaqController::class, 'toggle'])->name('faqs.toggle');
+    Route::resource('faqs', \App\Http\Controllers\Admin\FaqController::class)->except(['show']);
+
     // Discounts
     Route::resource('discounts', DiscountController::class);
     Route::post('/discounts/{discount}/toggle', [DiscountController::class, 'toggle'])->name('discounts.toggle');
